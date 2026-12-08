@@ -47,32 +47,46 @@ This is a starting proposal, not a fixed assignment.
 - Review the existing generator and fixture data.
 - Produce the final train, validation, and generalization datasets.
 - Verify balance, depth/length coverage, minimal pairs, and leakage reports.
+- Draft the paper's Dyck-language and dataset-methods subsection.
 
-**Deliverable:** versioned data plus a short dataset summary.
+**Deliverable:** versioned data, a dataset summary table, and the corresponding
+methods text.
 
 ### 2. Target model and standard training
 
 - Implement the chosen model and task head.
 - Train and save the shared starting checkpoint.
 - Run the baseline and conventional fine-tuning condition.
+- Draft the model, training, and fine-tuning methods; summarize baseline results.
 
-**Deliverable:** checkpoints, hyperparameters, and training logs.
+**Deliverable:** checkpoints, training logs, methods text, and a baseline-results
+table or figure.
 
 ### 3. Weight-space programming
 
 - Export the shared checkpoint in a compact format.
 - Build the editing prompt and safely apply returned changes.
 - Record the API model, prompts, tokens, cost, runtime, and changed parameters.
+- Draft the weight-editing methods and relevant limitations or failure analysis.
 
-**Deliverable:** edited checkpoints and a complete edit log.
+**Deliverable:** edited checkpoints, edit logs, methods text, and a cost/change
+summary table.
 
 ### 4. Integration, analysis, and paper
 
 - Run the same held-out comparison on baseline, fine-tuned, and edited models.
 - Summarize results by depth, length, error type, and seed.
-- Produce figures and assemble the paper, limitations, references, and code link.
+- Draft the comparison, discussion, and conclusion sections.
+- Combine everyone's sections and standardize figures, references, and terminology.
 
-**Deliverable:** result tables/plots and the combined paper draft.
+**Deliverable:** comparison figures, analysis text, and the assembled paper draft.
+
+### Shared writing rule
+
+Each person writes the paper section supported by their technical work. The
+integration role combines and edits those sections for one consistent voice; it
+does not become responsible for writing the entire paper. We should review one
+another's sections before the final submission.
 
 ## How the pieces reconnect
 
