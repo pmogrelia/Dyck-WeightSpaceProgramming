@@ -44,42 +44,98 @@ This is a starting proposal, not a fixed assignment.
 
 ### 1. Language and dataset
 
-- Review the existing generator and fixture data.
-- Produce the final train, validation, and generalization datasets.
-- Verify balance, depth/length coverage, minimal pairs, and leakage reports.
-- Draft the paper's Dyck-language and dataset-methods subsection.
+**Starts with:** the existing language validator, generator, tests, and PRDs in
+this repository.
 
-**Deliverable:** versioned data, a dataset summary table, and the corresponding
-methods text.
+- Read through the generator and run its tests and example command.
+- Agree with the group on final depth ranges, length ranges, dataset size, class
+  balance, and number of invalid examples per valid string.
+- Generate and freeze the final train, validation, in-distribution test, and
+  depth-generalization test sets. Save the exact configuration and seed.
+- Inspect samples manually and confirm that invalid partners preserve length and
+  bracket counts while actually violating nesting order.
+- Check the generated quality report for duplicates, pair leakage, class
+  balance, and coverage across depth, length, and corruption type.
+- Give the model and analysis tracks the frozen dataset paths and schema.
+
+**Paper contribution:** explain Dyck-2, minimal-pair construction, data splits,
+depth/length controls, and leakage prevention. Produce a table with example and
+pair counts by split and depth.
+
+**Done when:** everyone is using one versioned dataset, its integrity checks
+pass, and the data-methods subsection and summary table are ready to paste into
+the paper.
 
 ### 2. Target model and standard training
 
-- Implement the chosen model and task head.
-- Train and save the shared starting checkpoint.
-- Run the baseline and conventional fine-tuning condition.
-- Draft the model, training, and fine-tuning methods; summarize baseline results.
+**Starts with:** the group decision and frozen dataset from Track 1.
 
-**Deliverable:** checkpoints, training logs, methods text, and a baseline-results
-table or figure.
+- Implement the chosen architecture and objective, including tokenization,
+  output head, loss, batching, padding/masking, and checkpoint loading.
+- Keep the model small enough for its weights to fit in the editing workflow.
+  Record layer sizes and the exact parameter count.
+- Write one reproducible training command/config with fixed seeds and logged
+  hyperparameters.
+- Train the shared starting model, save the checkpoint, and verify that it
+  performs above trivial baselines before adaptation.
+- Copy that exact checkpoint for both adaptation conditions. Do not separately
+  initialize the fine-tuned and weight-edited models.
+- Run conventional fine-tuning and save its checkpoint, learning curves, and
+  training log. Repeat across agreed seeds if time permits.
+
+**Paper contribution:** describe the architecture, objective, parameter count,
+initial training, optimizer, fine-tuning procedure, hyperparameters, seeds, and
+compute. Produce the baseline/fine-tuning training figure or table.
+
+**Done when:** the shared and fine-tuned checkpoints can be recreated from one
+documented command and are ready for the same held-out comparison.
 
 ### 3. Weight-space programming
 
-- Export the shared checkpoint in a compact format.
-- Build the editing prompt and safely apply returned changes.
-- Record the API model, prompts, tokens, cost, runtime, and changed parameters.
-- Draft the weight-editing methods and relevant limitations or failure analysis.
+**Starts with:** the shared checkpoint from Track 2 and an adaptation/error set
+that does not include held-out test examples.
 
-**Deliverable:** edited checkpoints, edit logs, methods text, and a cost/change
-summary table.
+- Export the architecture and weights in a compact, deterministic format and
+  estimate the prompt size before making paid calls.
+- Decide with the group what the editing LLM may see: architecture, weights,
+  task description, selected adaptation examples/errors, and no held-out data.
+- Write and version the exact prompt and response-processing procedure.
+- Validate every returned edit for parameter name, shape, type, finite values,
+  and allowed scope before applying it to a copy of the shared checkpoint.
+- Run the agreed editing attempts without changing the protocol after seeing
+  held-out results.
+- Record model/provider, prompts and responses, token usage, cost, runtime,
+  parameters changed, percentage changed, and change magnitudes.
+
+**Paper contribution:** describe the editing model, information provided,
+prompt, number of attempts, safeguards, cost, and changed parameters. Write the
+track-specific failure/limitation notes and produce a cost/change summary table.
+
+**Done when:** each edited checkpoint is traceable to a saved source checkpoint,
+prompt, response, and validated parameter diff.
 
 ### 4. Integration, analysis, and paper
 
-- Run the same held-out comparison on baseline, fine-tuned, and edited models.
-- Summarize results by depth, length, error type, and seed.
-- Draft the comparison, discussion, and conclusion sections.
-- Combine everyone's sections and standardize figures, references, and terminology.
+**Starts with:** the frozen data plus baseline, fine-tuned, and edited checkpoints.
 
-**Deliverable:** comparison figures, analysis text, and the assembled paper draft.
+- After the task decision, define the shared scoring rule and metrics before
+  running final tests. Keep held-out data out of all training and editing steps.
+- Build one evaluation command that loads any condition and produces the same
+  prediction and metric files.
+- Run all conditions on the same in-distribution and generalization sets.
+- Break results down by depth, length, corruption/error type, and seed; report
+  averages and variability when multiple seeds are available.
+- Create the main comparison table and the smallest set of useful figures.
+- Collect each person's paper section, resolve inconsistent terminology, verify
+  citations, add the repository link, and check that claims match saved results.
+
+**Paper contribution:** write the comparison results, discussion, limitations,
+and conclusion. Coordinate the final abstract and introduction after the results
+are known.
+
+**Done when:** one command reproduces the final comparison, every main claim is
+backed by a table/figure or logged result, and the combined paper is ready for a
+full-group read-through.
 
 ### Shared writing rule
 
