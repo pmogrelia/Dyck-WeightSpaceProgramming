@@ -40,6 +40,73 @@ There are two separate choices. Either architecture can perform either task.
 | Natural sequential bias and relevant prior Dyck work. | Matches our original project brief. |
 | More feasible for repeated editing runs. | Likely requires more API context and budget. |
 
+### Architecture-size assumptions and recommendations
+
+The estimates below assume a seven-token model vocabulary (four brackets plus
+padding, beginning, and end tokens) and a maximum modeled length of 64. Parameter
+counts are approximate but follow the standard PyTorch [GRU parameter
+shapes](https://docs.pytorch.org/docs/stable/generated/torch.nn.GRU.html) and
+[Transformer encoder
+layer](https://docs.pytorch.org/docs/main/generated/torch.nn.modules.transformer.TransformerEncoderLayer.html).
+
+| Option | Concrete configuration | Approx. parameters | Relative implementation complexity |
+| --- | --- | ---: | --- |
+| **Recommended RNN acceptor** | 32-d embedding, one unidirectional GRU layer with hidden size 64, binary head | 19k | Low |
+| RNN next-token predictor | 64-d embedding, one unidirectional GRU layer with hidden size 128, seven-token head | 76k | Low-medium |
+| **Recommended Transformer acceptor** | two encoder layers, width 64, four heads, feed-forward width 128, classification token | 72k | Medium |
+| Transformer next-token predictor | two causal layers, width 64, four heads, feed-forward width 256, seven-token head | 105k | Medium-high |
+| Transformer size to avoid initially | four layers, width 128, four heads, feed-forward width 256 | 540k | High for this project |
+
+The complexity difference is not mainly writing the layer constructor:
+
+- The GRU acceptor needs an embedding, one recurrent layer, the final hidden
+  state, and a binary head. It has the fewest masking and pooling decisions.
+- A GRU next-token model uses the hidden state at every position and shifted
+  token targets. It must remain unidirectional so it cannot see future tokens.
+- A Transformer acceptor additionally needs positional embeddings, padding
+  masks, and a clearly specified pooling/classification-token rule.
+- A Transformer next-token model also needs a correct causal mask and
+  sequence-probability calculation for minimal-pair comparisons.
+
+**Suggested RNN:** use a one-layer GRU rather than a vanilla RNN or LSTM. It is
+more robust than a vanilla recurrent layer while using fewer gates and weights
+than an LSTM. Keep it unidirectional for a cleaner comparison and so the same
+core can support next-token prediction. If matching a prior linear-RNN paper is
+important, add that model later as a small secondary baseline rather than making
+it the only target.
+
+**Suggested Transformer:** use a small model built from two
+`TransformerEncoderLayer` blocks. For the acceptor, prepend a classification
+token and use a bidirectional padding mask. For next-token prediction, use the
+same basic blocks with a causal attention mask and token-level output head. Set
+the feed-forward width explicitly; PyTorch's reference layer defaults to 2048,
+which is unnecessarily large here.
+
+#### Weight-export implications
+
+The binary float files are small, but decimal text is not. If each scalar plus
+formatting takes roughly 5-10 editing-LLM tokens, the weight payload alone is:
+
+| Target size | Float32 weight file | Very rough raw-text payload |
+| ---: | ---: | ---: |
+| 19k parameters | about 75 KB | about 0.10-0.19 million tokens |
+| 72k-76k parameters | about 0.28-0.30 MB | about 0.36-0.76 million tokens |
+| 105k parameters | about 0.41 MB | about 0.52-1.05 million tokens |
+| 540k parameters | about 2.1 MB | about 2.7-5.4 million tokens |
+
+These token estimates are deliberately rough and depend heavily on precision
+and serialization format. They assume weights are pasted as text. If the editing
+LLM instead receives a Python/file tool and selectively inspects tensors, the
+context burden changes. The original [weight-space programming
+experiments](https://weightspaceprogramming.tech/research/sparks-weight-space-programming/)
+also varied tool and execution access, so our paper must state our exact setup.
+
+**Overall suggestion:** use the 19k-parameter GRU acceptor as the primary target
+unless the group strongly prefers the language-modeling question. It is the
+fastest to implement, easiest to expose completely to the editing LLM, and least
+likely to turn context size into the main experimental result. If the project
+needs a Transformer, use the 72k-parameter acceptor and avoid the 540k option.
+
 ### Rough compute estimate on an M5 MacBook Air
 
 These are planning estimates, not measured benchmarks. They assume the base M5
@@ -51,10 +118,10 @@ specifications](https://support.apple.com/en-us/126320).
 
 | Primary design | One base-training run | Full three-seed local experiment* |
 | --- | ---: | ---: |
-| Small RNN acceptor | about 1-5 minutes | about 15-45 minutes |
-| Small RNN next-token predictor | about 3-10 minutes | about 30-90 minutes |
-| Tiny Transformer acceptor | about 5-20 minutes | about 45 minutes-2 hours |
-| Tiny Transformer next-token predictor | about 15-45 minutes | about 2-5 hours |
+| 19k-parameter GRU acceptor | about 1-5 minutes | about 15-45 minutes |
+| 76k-parameter GRU next-token predictor | about 3-10 minutes | about 30-90 minutes |
+| 72k-parameter Transformer acceptor | about 5-20 minutes | about 45 minutes-2 hours |
+| 105k-parameter Transformer next-token predictor | about 15-45 minutes | about 2-5 hours |
 
 \*The full estimate includes base training, conventional fine-tuning, and local
 evaluation across three seeds. It does not include editing-LLM API calls.

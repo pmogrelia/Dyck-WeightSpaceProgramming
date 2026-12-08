@@ -68,6 +68,22 @@ class GenerationConfig:
         if self.invalid_per_valid and not self.corruption_types:
             raise ValueError("at least one corruption type is required")
         self.split.validate()
+        for depth in range(self.min_depth, self.max_depth + 1):
+            if not (
+                depth <= self.split.train_max_depth
+                or self.split.depth_ood_min <= depth <= self.split.depth_ood_max
+            ):
+                raise ValueError(
+                    "depth {} falls outside the configured train/OOD ranges".format(depth)
+                )
+        for length in range(self.min_length, self.max_length + 1, 2):
+            if not (
+                length <= self.split.train_max_length
+                or length >= self.split.length_ood_min
+            ):
+                raise ValueError(
+                    "length {} falls outside the configured train/OOD ranges".format(length)
+                )
 
     def to_dict(self) -> Dict[str, Any]:
         result = asdict(self)

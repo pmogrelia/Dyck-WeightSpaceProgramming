@@ -2,7 +2,21 @@
 
 ## Status
 
-Planned
+Implemented and verified. **Completion: 100% of this PRD's scoped requirements.**
+
+This language foundation is submission-ready. Model training, weight editing,
+and evaluation remain deliberately outside this PRD rather than unfinished work.
+
+### Implementation evidence
+
+| Scope | Implementation | Verification |
+| --- | --- | --- |
+| Complete validation and all required error types | `src/dyck/language.py` | `tests/test_language_examples.py` |
+| Prefix analysis and legal-next-token sets | `src/dyck/language.py` | example and invalid-prefix tests |
+| Immutable public result types | `src/dyck/types.py` | full test-suite use and equality checks |
+| Structural summaries and token counts | `src/dyck/language.py` | summary tests |
+| Independent exhaustive validation | enumeration plus reference checker | `tests/test_language_properties.py` |
+| ML-framework independence and public documentation | packaging metadata, `README.md` | isolated install and standard-library-only test run |
 
 ## Purpose
 
@@ -147,7 +161,7 @@ Both future paths consume the same outputs:
 - A next-token model can use the prefix-level legal-token sets.
 - Either an RNN or Transformer can apply its own token-ID and batching adapter outside this package.
 
-## Proposed implementation layout
+## Implemented layout
 
 ```text
 src/dyck/
@@ -159,17 +173,17 @@ tests/
   test_language_properties.py
 ```
 
-Exact filenames may change, but language logic and model code must remain separated.
+Language logic and future model code remain separated.
 
 ## Acceptance criteria
 
-- All documented valid examples are accepted.
-- All documented error types have a targeted test.
-- Exhaustive enumeration for short sequences agrees with an independent reference check.
-- Valid-prefix legal-token sets are correct at empty, nested, balanced, and maximum-depth states.
-- Adding or removing an optional depth bound changes only depth-policy results, not basic bracket matching.
-- Repeated calls with identical inputs return identical immutable results.
-- The package installs and runs without an ML framework.
+- [x] All documented valid examples are accepted.
+- [x] All documented error types have a targeted test.
+- [x] Exhaustive enumeration for short sequences agrees with an independent reference check.
+- [x] Valid-prefix legal-token sets are correct at empty, nested, balanced, and maximum-depth states.
+- [x] Adding or removing an optional depth bound changes only depth-policy results, not basic bracket matching.
+- [x] Repeated calls with identical inputs return identical immutable results.
+- [x] The package installs and runs without an ML framework.
 
 ## Test cases that must be included
 
@@ -197,12 +211,12 @@ Tests must also cover unknown tokens and configurable depth limits.
 
 ## Deliverables
 
-- Formal-language module.
-- Typed result structures.
-- Unit and property tests.
-- A short grammar/API section in the repository README.
+- [x] Formal-language module.
+- [x] Typed result structures.
+- [x] Unit and property tests.
+- [x] A short grammar/API section in the repository README.
 
-## Estimated implementation sequence
+## Implemented sequence
 
 1. Define tokens and result types.
 2. Implement complete-sequence validation.

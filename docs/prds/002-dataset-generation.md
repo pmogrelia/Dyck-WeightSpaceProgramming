@@ -2,7 +2,24 @@
 
 ## Status
 
-Planned; depends on PRD 001.
+Implemented and verified; depends on completed PRD 001. **Completion: 100% of
+this PRD's scoped requirements.**
+
+The architecture-neutral dataset foundation is submission-ready. Final corpus
+size and model-specific batching remain intentional group decisions, not missing
+deliverables.
+
+### Implementation evidence
+
+| Scope | Implementation | Verification |
+| --- | --- | --- |
+| Exact and seeded valid generation | `src/dyck/generation.py` | enumeration and deterministic-generation tests |
+| Matched closing-order corruptions | `src/dyck/corruptions.py` | preservation and invalidity tests |
+| Versioned portable record schema | `src/dyck/dataset_schema.py` | write/read round-trip test |
+| Prefix targets and structural metadata | generation and PRD 001 analysis | pair and prefix-target tests |
+| Pair-level splits and leakage audits | `src/dyck/splits.py` | split, gap, and leakage tests |
+| Manifests, checksums, composition report | `src/dyck/io.py` | reproducibility and integrity tests |
+| CLI, documentation, and small fixture | `src/dyck/cli.py`, `README.md`, `data/fixtures/tiny/` | end-to-end generation smoke run |
 
 ## Purpose
 
@@ -197,7 +214,7 @@ A separate future adapter may transform the same records into:
 
 No architecture name may appear in the core generation API, schema, or split logic.
 
-## Proposed implementation layout
+## Implemented layout
 
 ```text
 src/dyck/
@@ -205,31 +222,30 @@ src/dyck/
   corruptions.py
   dataset_schema.py
   splits.py
-scripts/
-  generate_dataset.py
+  cli.py
 tests/
   test_generation.py
   test_corruptions.py
   test_splits.py
 data/
   README.md
-  manifests/
+  fixtures/tiny/
 ```
 
 Generated datasets should not automatically be committed if they are large. Small fixtures and manifests should be version controlled.
 
 ## Acceptance criteria
 
-- Every valid record passes PRD 001 validation.
-- Every invalid record fails PRD 001 validation.
-- Every matched pair satisfies the preservation guarantees declared for its corruption type.
-- Valid and invalid partners share length, token counts, `pair_id`, and `reference_depth` for the required closing-order corruption.
-- No sequence, example ID, or pair group leaks across splits.
-- Requested depth/length strata are either populated as configured or reported as impossible/exhausted.
-- Prefix targets exactly match fresh PRD 001 analysis.
-- Re-running with the same seed/configuration produces byte-identical JSONL content and manifest statistics, excluding a separately stored timestamp if necessary.
-- Changing the seed changes sampled examples while preserving schema and constraints.
-- The output can be read without installing an ML framework.
+- [x] Every valid record passes PRD 001 validation.
+- [x] Every invalid record fails PRD 001 validation.
+- [x] Every matched pair satisfies the preservation guarantees declared for its corruption type.
+- [x] Valid and invalid partners share length, token counts, `pair_id`, and `reference_depth` for the required closing-order corruption.
+- [x] No sequence, example ID, or pair group leaks across splits.
+- [x] Requested depth/length strata are either populated as configured or reported as impossible/exhausted.
+- [x] Prefix targets exactly match fresh PRD 001 analysis.
+- [x] Re-running with the same seed/configuration produces byte-identical JSONL content and manifest statistics, excluding a separately stored timestamp if necessary.
+- [x] Changing the seed changes sampled examples while preserving schema and constraints.
+- [x] The output can be read without installing an ML framework.
 
 ## Required dataset quality report
 
@@ -241,6 +257,7 @@ Every generation run must produce a compact report containing:
 - reference-depth distribution
 - corruption-type distribution
 - first-error-position distribution
+- bracket-type composition
 - rejection counts
 - duplicate and leakage check results
 
@@ -258,16 +275,16 @@ This report describes the dataset only. It is not the model-evaluation plan.
 
 ## Deliverables
 
-- Configurable generation library.
-- Minimal-pair corruption library.
-- Versioned JSONL schema and reader.
-- Deterministic split builder.
-- Command-line generation script.
-- Automated integrity tests.
-- Reproducibility manifest and dataset quality report.
-- Small checked-in fixture dataset for tests and documentation.
+- [x] Configurable generation library.
+- [x] Minimal-pair corruption library.
+- [x] Versioned JSONL schema and reader.
+- [x] Deterministic split builder.
+- [x] Command-line generation entry point.
+- [x] Automated integrity tests.
+- [x] Reproducibility manifest and dataset quality report.
+- [x] Small checked-in fixture dataset for tests and documentation.
 
-## Estimated implementation sequence
+## Implemented sequence
 
 1. Finalize the record schema against PRD 001 result types.
 2. Implement valid-string enumeration for small bounds.

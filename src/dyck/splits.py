@@ -19,7 +19,16 @@ def assign_split(
     """Assign a whole pair group to an experimental partition."""
 
     config.validate()
-    depth_ood = reference_depth >= config.depth_ood_min
+    if reference_depth < 0 or length < 0:
+        raise ValueError("reference depth and length must be non-negative")
+    if config.train_max_depth < reference_depth < config.depth_ood_min:
+        raise ValueError("reference depth falls into an unassigned split gap")
+    if reference_depth > config.depth_ood_max:
+        raise ValueError("reference depth exceeds depth_ood_max")
+    if config.train_max_length < length < config.length_ood_min:
+        raise ValueError("length falls into an unassigned split gap")
+
+    depth_ood = config.depth_ood_min <= reference_depth <= config.depth_ood_max
     length_ood = length >= config.length_ood_min
 
     if depth_ood and length_ood:

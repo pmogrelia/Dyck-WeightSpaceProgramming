@@ -45,6 +45,20 @@ def _counter(records: Iterable[ExampleRecord], attribute: str) -> Dict[str, int]
     return dict(sorted(counts.items()))
 
 
+def _token_composition(records: Iterable[ExampleRecord]) -> Dict[str, Any]:
+    totals: Counter = Counter()
+    compositions: Counter = Counter()
+    for record in records:
+        counts = dict(record.token_counts)
+        totals.update(counts)
+        key = " ".join("{}:{}".format(token, counts.get(token, 0)) for token in ("(", ")", "[", "]"))
+        compositions[key] += 1
+    return {
+        "total_tokens": dict(sorted(totals.items())),
+        "records_by_composition": dict(sorted(compositions.items())),
+    }
+
+
 def build_quality_report(
     records: Tuple[ExampleRecord, ...], stats: GenerationStats
 ) -> Dict[str, Any]:
@@ -59,6 +73,7 @@ def build_quality_report(
         "by_observed_depth": _counter(records, "max_depth_reached"),
         "by_corruption_type": _counter(records, "corruption_type"),
         "by_first_error_index": _counter(records, "first_error_index"),
+        "bracket_composition": _token_composition(records),
         "generation_stats": stats.to_dict(),
         "integrity_audit": audit_records(records),
     }

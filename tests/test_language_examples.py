@@ -1,4 +1,5 @@
 import unittest
+from dataclasses import FrozenInstanceError
 
 from dyck.language import EOS, analyze_prefixes, legal_next_tokens, summarize, validate
 
@@ -65,6 +66,13 @@ class ValidationExamplesTest(unittest.TestCase):
     def test_negative_depth_bound_is_rejected(self):
         with self.assertRaises(ValueError):
             validate((), max_allowed_depth=-1)
+
+    def test_results_are_deterministic_and_immutable(self):
+        first = validate(("(", ")"))
+        second = validate(("(", ")"))
+        self.assertEqual(first, second)
+        with self.assertRaises(FrozenInstanceError):
+            first.is_valid = False
 
 
 if __name__ == "__main__":

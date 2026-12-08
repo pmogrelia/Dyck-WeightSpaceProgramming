@@ -42,6 +42,23 @@ class DatasetGenerationTest(unittest.TestCase):
         )
         self.assertTrue(audit_records(first)["passed"])
 
+    def test_changing_seed_changes_sampled_examples(self):
+        first, _ = generate_records(self.config)
+        alternate_config = GenerationConfig(
+            seed=self.config.seed + 1,
+            valid_count=self.config.valid_count,
+            invalid_per_valid=self.config.invalid_per_valid,
+            min_length=self.config.min_length,
+            max_length=self.config.max_length,
+            min_depth=self.config.min_depth,
+            max_depth=self.config.max_depth,
+            split=self.config.split,
+        )
+        second, _ = generate_records(alternate_config)
+        self.assertNotEqual(
+            {record.tokens for record in first}, {record.tokens for record in second}
+        )
+
     def test_pair_invariants(self):
         records, _ = generate_records(self.config)
         pairs = {}
@@ -94,10 +111,36 @@ class DatasetGenerationTest(unittest.TestCase):
                 self.assertTrue((output / name).is_file())
             report = json.loads((output / "quality_report.json").read_text())
             self.assertTrue(report["integrity_audit"]["passed"])
+            self.assertIn("total_tokens", report["bracket_composition"])
+            self.assertIn("records_by_composition", report["bracket_composition"])
+
+    def test_serialized_outputs_are_reproducible_except_timestamp(self):
+        records, stats = generate_records(self.config)
+        with tempfile.TemporaryDirectory() as first_dir, tempfile.TemporaryDirectory() as second_dir:
+            first_path = Path(first_dir)
+            second_path = Path(second_dir)
+            first_manifest = write_dataset(first_path, self.config, records, stats)
+            second_manifest = write_dataset(second_path, self.config, records, stats)
+            for name in ["records.jsonl", "config.json", "quality_report.json"]:
+                self.assertEqual(
+                    (first_path / name).read_bytes(), (second_path / name).read_bytes()
+                )
+            self.assertEqual(first_manifest["statistics"], second_manifest["statistics"])
+            self.assertEqual(first_manifest["files"], second_manifest["files"])
 
     def test_invalid_configuration_fails_early(self):
         with self.assertRaises(ValueError):
             GenerationConfig(min_length=3).validate()
+        with self.assertRaises(ValueError):
+            GenerationConfig(
+                min_depth=1,
+                max_depth=5,
+                split=SplitConfig(
+                    train_max_depth=3,
+                    depth_ood_min=5,
+                    depth_ood_max=8,
+                ),
+            ).validate()
 
 
 if __name__ == "__main__":

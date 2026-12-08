@@ -39,6 +39,21 @@ class SplitTest(unittest.TestCase):
             "test_depth_and_length_generalization", assign_split("c", 5, 18, config)
         )
 
+    def test_assignment_rejects_unconfigured_ranges(self):
+        config = SplitConfig(
+            train_max_depth=4,
+            depth_ood_min=6,
+            depth_ood_max=8,
+            train_max_length=16,
+            length_ood_min=20,
+        )
+        with self.assertRaises(ValueError):
+            assign_split("depth-gap", 5, 16, config)
+        with self.assertRaises(ValueError):
+            assign_split("depth-high", 9, 16, config)
+        with self.assertRaises(ValueError):
+            assign_split("length-gap", 4, 18, config)
+
     def test_audit_passes_clean_records(self):
         rows = (
             record("v", "p", ("(", ")"), True, "train"),
