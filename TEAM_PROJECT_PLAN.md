@@ -1,4 +1,4 @@
-# Dyck Weight-Space Programming: Team Call Guide
+# Dyck Weight-Space Programming: Decisions and Next Steps
 
 ## What we are building
 
