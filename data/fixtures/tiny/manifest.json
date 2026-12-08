@@ -1,0 +1,40 @@
+{
+  "files": {
+    "config.json": {
+      "bytes": 494,
+      "sha256": "734c73c396675f51655e1250991978c88d82e20cf2b5be827a2973f19557a1ae"
+    },
+    "quality_report.json": {
+      "bytes": 967,
+      "sha256": "973cef0481f45a88a622c395f4184051d7434c91ef66dd7af040e8f85a4dd4c1"
+    },
+    "records.jsonl": {
+      "bytes": 12330,
+      "sha256": "a94f064366a27b8df7e1e38106cb1c8dcae5b6b78eb48e2ccda1eede7f67430c"
+    }
+  },
+  "generated_at_utc": "2026-12-08T00:34:53.424014+00:00",
+  "pair_count": 4,
+  "record_count": 8,
+  "schema_version": "1.0",
+  "source_commit": null,
+  "statistics": {
+    "by_split": {
+      "test_in_distribution": 2,
+      "train": 6
+    },
+    "by_validity": {
+      "False": 4,
+      "True": 4
+    },
+    "generation_stats": {
+      "accepted_invalid": 4,
+      "accepted_valid": 4,
+      "attempts": 13,
+      "rejected_depth": 8,
+      "rejected_duplicate_corruption": 0,
+      "rejected_duplicate_valid": 0,
+      "rejected_no_corruption": 1
+    }
+  }
+}

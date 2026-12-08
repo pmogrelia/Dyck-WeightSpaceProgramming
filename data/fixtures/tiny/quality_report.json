@@ -1,0 +1,56 @@
+{
+  "by_corruption_type": {
+    "None": 4,
+    "closing_order": 4
+  },
+  "by_first_error_index": {
+    "1": 1,
+    "4": 1,
+    "5": 1,
+    "6": 1,
+    "None": 4
+  },
+  "by_length": {
+    "6": 2,
+    "8": 6
+  },
+  "by_observed_depth": {
+    "1": 2,
+    "2": 2,
+    "3": 2,
+    "4": 2
+  },
+  "by_reference_depth": {
+    "1": 2,
+    "2": 2,
+    "3": 2,
+    "4": 2
+  },
+  "by_split": {
+    "test_in_distribution": 2,
+    "train": 6
+  },
+  "by_validity": {
+    "False": 4,
+    "True": 4
+  },
+  "generation_stats": {
+    "accepted_invalid": 4,
+    "accepted_valid": 4,
+    "attempts": 13,
+    "rejected_depth": 8,
+    "rejected_duplicate_corruption": 0,
+    "rejected_duplicate_valid": 0,
+    "rejected_no_corruption": 1
+  },
+  "integrity_audit": {
+    "contradictory_labels": [],
+    "cross_split_sequences": [],
+    "duplicate_example_ids": [],
+    "duplicate_sequences": [],
+    "pair_split_leakage": [],
+    "passed": true
+  },
+  "pair_count": 4,
+  "record_count": 8
+}

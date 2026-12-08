@@ -1,0 +1,18 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "dyck-weight-space-programming"
+version = "0.1.0"
+description = "Architecture-neutral Dyck-2 language and dataset foundations"
+requires-python = ">=3.9"
+
+[project.scripts]
+generate-dyck-dataset = "dyck.cli:main"
+
+[tool.setuptools]
+package-dir = {"" = "src"}
+
+[tool.setuptools.packages.find]
+where = ["src"]
