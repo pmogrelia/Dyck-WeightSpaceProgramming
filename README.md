@@ -22,14 +22,6 @@ workflow.
 - Duplicate, contradictory-label, and split-leakage audits.
 - JSONL datasets with reproducibility manifests and quality reports.
 
-The implementation follows:
-
-- [PRD 001](docs/prds/001-formal-language-setup.md)
-- [PRD 002](docs/prds/002-dataset-generation.md)
-- [PRD 003](docs/prds/003-predecision-experiment-foundation.md)
-- [PRD 004](docs/prds/004-gru-acceptor-wsp-handoff.md)
-- [PRD 005](docs/prds/005-paper-inspired-lstm-acceptor.md)
-
 The short instructions for the training owner are in
 [MODEL_HANDOFF.md](MODEL_HANDOFF.md).
 

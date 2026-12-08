@@ -80,7 +80,5 @@ dyck-wsp apply artifacts/checkpoints/lstm_seed167_baseline.pt \
   artifacts/wsp/edit.json artifacts/checkpoints/lstm_seed167_edited.pt
 ```
 
-The current target decision is in
-[PRD 005](docs/prds/005-paper-inspired-lstm-acceptor.md). The shared checkpoint
-and editing interface originated in
-[PRD 004](docs/prds/004-gru-acceptor-wsp-handoff.md).
+The detailed planning notes are maintained privately. This file contains the
+public handoff contract needed to train and return the model.

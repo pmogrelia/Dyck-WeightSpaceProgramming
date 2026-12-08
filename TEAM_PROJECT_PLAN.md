@@ -175,7 +175,7 @@ families, quota-driven generator, frozen 2,600-record master corpus, split
 manifests, and leakage/checksum audits are implemented and tested.
 
 **Starts with:** the frozen architecture-neutral master corpus and its validator,
-generator, tests, and PRDs in this repository.
+generator, tests, and internal planning notes.
 
 - Read through the generator and run its tests and example command.
 - Review the master corpus configuration, quotas, corruption families, and
