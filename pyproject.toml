@@ -8,8 +8,12 @@ version = "0.1.0"
 description = "Architecture-neutral Dyck-2 language and dataset foundations"
 requires-python = ">=3.9"
 
+[project.optional-dependencies]
+model = ["torch>=2.1"]
+
 [project.scripts]
 generate-dyck-dataset = "dyck.cli:main"
+dyck-wsp = "dyck.wsp_cli:main"
 
 [tool.setuptools]
 package-dir = {"" = "src"}

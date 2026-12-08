@@ -8,8 +8,8 @@ model's weights, compared with ordinary fine-tuning.
 
 There are two different models in this project:
 
-- The **target model** is the small RNN or Transformer that performs the Dyck-2
-  task and whose weights we evaluate.
+- The **target model** is our small GRU acceptor, which performs the Dyck-2 task
+  and whose weights we evaluate.
 - The **editing LLM** is the external API model that reads information about the
   target model and proposes weight changes.
 
@@ -20,7 +20,18 @@ The repository already has the shared language and dataset foundation. It
 validates Dyck-2 strings, creates matched valid/invalid examples, controls for
 depth, and checks for data leakage.
 
-## The decision we need to make
+## Decision from the group meeting
+
+Our primary target is a **one-layer GRU trained as a binary acceptor**. It uses
+a 32-dimensional embedding, hidden size 64, and a binary head, for exactly
+19,105 trainable parameters. This is now the shared model for the baseline,
+fine-tuning, and weight-editing conditions.
+
+The remaining group decisions are the training hyperparameters, editing
+provider/model, editing-attempt budget, and edit-scope limits. The alternatives
+below are retained as rationale and possible stretch work, not open blockers.
+
+## Alternatives considered
 
 There are two separate choices. Either architecture can perform either task.
 
@@ -148,9 +159,7 @@ or next-token predictor as a stretch comparison. We should decide together based
 on scientific value, implementation time, and whether the target model's weights fit
 comfortably into the editing workflow.
 
-Before ending the call, we should complete this sentence:
-
-> Our primary target is a **[architecture]** trained as a **[task]**.
+Decision recorded: our primary target is a **GRU trained as a binary acceptor**.
 
 ## Proposed four-person work split
 
@@ -168,8 +177,8 @@ generator, tests, and PRDs in this repository.
 - Read through the generator and run its tests and example command.
 - Review the master corpus configuration, quotas, corruption families, and
   base-training/adaptation/validation/test boundaries with the group.
-- After the task decision, derive the appropriate acceptor or next-token view
-  without changing master records, pair groups, or held-out assignments.
+- Review the implemented binary-acceptor view and confirm it does not change
+  master records, pair groups, or held-out assignments.
 - Inspect samples manually and confirm that invalid partners preserve length and
   bracket counts while actually violating nesting order.
 - Check the generated quality report for duplicates, pair leakage, class
@@ -187,13 +196,15 @@ subsection and summary table are ready to paste into the paper.
 ### 2. Target model and standard training
 
 **Already done:** the shared token IDs, data boundaries, architecture-size
-options, parameter estimates, M5 Air runtime estimates, and recommended GRU and
-Transformer configurations are documented. No target model has been trained yet.
+options, parameter estimates, and M5 Air runtime estimates are documented. The
+exact 19,105-parameter GRU acceptor, batch interface, checkpoint contract, and
+training-owner handoff are implemented. No target model has been trained yet.
 
-**Starts with:** the group decision and frozen dataset from Track 1.
+**Starts with:** `MODEL_HANDOFF.md`, the shared GRU implementation, and the
+frozen dataset from Track 1.
 
-- Implement the chosen architecture and objective, including tokenization,
-  output head, loss, batching, padding/masking, and checkpoint loading.
+- Use the shared GRU architecture, acceptor adapter, batching, padding, and
+  checkpoint loader; add the training loss and optimizer loop around them.
 - Keep the model small enough for its weights to fit in the editing workflow.
   Record layer sizes and the exact parameter count.
 - Write one reproducible training command/config with fixed seeds and logged
@@ -216,12 +227,14 @@ documented command and are ready for the same held-out comparison.
 
 ### 3. Weight-space programming
 
-**Already done:** a separate adaptation split, held-out access rules, target-size
-and weight-payload estimates, and a validated run-log template are available.
-Checkpoint export, prompting, and weight application are not implemented yet.
+**Already done:** the adaptation split, held-out access rules, run-log template,
+exact GRU/checkpoint contract, deterministic full-weight export, versioned
+editing prompt, sparse-edit schema, safety validation, edit application, and
+change report are implemented. Paid editing calls and trained-checkpoint runs
+have not happened yet.
 
-**Starts with:** the shared checkpoint from Track 2 and an adaptation/error set
-that does not include held-out test examples.
+**Starts with:** the exact trained checkpoint and manifest returned by Track 2,
+plus an adaptation/error set that does not include held-out test examples.
 
 - Export the target architecture and weights in a compact, deterministic format and
   estimate the prompt size before making paid calls.
@@ -250,8 +263,8 @@ manifests. Decision-specific evaluation metrics and results do not exist yet.
 
 **Starts with:** the frozen data plus baseline, fine-tuned, and edited checkpoints.
 
-- After the task decision, define the shared scoring rule and metrics before
-  running final tests. Keep held-out data out of all training and editing steps.
+- Define the acceptor scoring threshold and shared metrics before running final
+  tests. Keep held-out data out of all training and editing steps.
 - Build one evaluation command that loads any condition and produces the same
   prediction and metric files.
 - Run all conditions on the same in-distribution and generalization sets.

@@ -1,11 +1,13 @@
 # Dyck Weight-Space Programming
 
-This repository contains the experimental foundation for comparing conventional
-training with LLM-driven weight editing on Dyck languages.
+This repository compares conventional training with LLM-driven weight editing
+on Dyck languages. The chosen primary target is a binary GRU acceptor: a
+32-dimensional embedding, one unidirectional GRU layer with hidden size 64, and
+a binary head (19,105 trainable parameters).
 
-The current implementation deliberately stops before the model decision. Its
-language and dataset layers work with symbolic tokens and have no dependency on
-an RNN, Transformer, or machine-learning framework.
+The language and dataset layers remain framework-independent. PyTorch is an
+optional dependency used only for the agreed target model and weight-editing
+workflow.
 
 ## Implemented foundation
 
@@ -25,6 +27,10 @@ The implementation follows:
 - [PRD 001](docs/prds/001-formal-language-setup.md)
 - [PRD 002](docs/prds/002-dataset-generation.md)
 - [PRD 003](docs/prds/003-predecision-experiment-foundation.md)
+- [PRD 004](docs/prds/004-gru-acceptor-wsp-handoff.md)
+
+The short instructions for the training owner are in
+[MODEL_HANDOFF.md](MODEL_HANDOFF.md).
 
 ## Grammar
 
@@ -88,9 +94,19 @@ The output directory contains:
 - `quality_report.json`: distributions and integrity-audit results.
 - `manifest.json`: version, provenance, counts, and file checksums.
 
-The generated records can later be converted by separate adapters into binary
-acceptor examples or shifted next-token examples for either an RNN or a
-Transformer.
+The frozen records are converted to binary acceptor examples by
+`dyck.acceptor` without modifying their pair or split assignments.
+
+## Use the agreed GRU acceptor
+
+```bash
+python3 -m pip install -e '.[model]'
+```
+
+`dyck.gru_acceptor.GRUAcceptor` is the one shared implementation for baseline,
+fine-tuned, and weight-edited conditions. `dyck.weight_editing` saves verified
+checkpoints, exports deterministic weight snapshots, and safely applies sparse
+edits tied to the exact source-checkpoint checksum.
 
 ## Reproduce the frozen master dataset
 

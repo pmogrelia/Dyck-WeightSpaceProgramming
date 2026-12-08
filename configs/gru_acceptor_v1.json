@@ -1,0 +1,10 @@
+{
+  "architecture": "gru_acceptor_v1",
+  "bidirectional": false,
+  "embedding_dim": 32,
+  "hidden_dim": 64,
+  "num_layers": 1,
+  "objective": "binary_acceptor",
+  "padding_id": 0,
+  "vocab_size": 7
+}
