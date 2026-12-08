@@ -14,7 +14,7 @@ deliverables.
 | Scope | Implementation | Verification |
 | --- | --- | --- |
 | Exact and seeded valid generation | `src/dyck/generation.py` | enumeration and deterministic-generation tests |
-| Matched closing-order corruptions | `src/dyck/corruptions.py` | preservation and invalidity tests |
+| Matched corruption catalog | `src/dyck/corruptions.py` | preservation and invalidity tests |
 | Versioned portable record schema | `src/dyck/dataset_schema.py` | write/read round-trip test |
 | Prefix targets and structural metadata | generation and PRD 001 analysis | pair and prefix-target tests |
 | Pair-level splits and leakage audits | `src/dyck/splits.py` | split, gap, and leakage tests |
@@ -59,7 +59,7 @@ The generator must accept a versioned configuration containing at least:
 - minimum and maximum bracket-token length
 - allowed maximum-depth range
 - requested number of valid base strings
-- requested invalid examples per valid string
+- requested invalid examples per enabled corruption family
 - enabled corruption types
 - duplicate policy
 - split proportions or explicit split specifications
@@ -73,7 +73,7 @@ Records should be stored in JSON Lines for readability and portability. Each rec
 
 ```json
 {
-  "schema_version": "1.0",
+  "schema_version": "2.0",
   "example_id": "stable-id",
   "pair_id": "stable-pair-id",
   "source_valid_id": null,
@@ -84,9 +84,10 @@ Records should be stored in JSON Lines for readability and portability. Each rec
   "reference_depth": 2,
   "token_counts": {"(": 1, ")": 1, "[": 1, "]": 1},
   "corruption_type": null,
+  "corruption_properties": {},
   "first_error_index": null,
   "prefix_targets": [],
-  "split": "train",
+  "split": "base_train",
   "generation_config_id": "stable-config-id"
 }
 ```
@@ -98,6 +99,7 @@ Records should be stored in JSON Lines for readability and portability. Each rec
 - `source_valid_id` is null for a valid base record and points to it for a derived invalid record.
 - `max_depth_reached` is calculated from the record itself.
 - `reference_depth` is the maximum depth of the valid base record and is copied to its invalid partners for matched analysis.
+- `corruption_properties` records which controls an invalid construction preserves.
 - `prefix_targets` contains PRD 001 prefix analysis in an objective-neutral symbolic form.
 - `split` is assigned to the whole pair group, never independently per record.
 
@@ -129,11 +131,9 @@ The initial required corruption family is **closing-order corruption**. It chang
 
 Every proposed corruption must be revalidated. Candidates that remain valid, duplicate another example, or violate the configured matching constraints must be rejected and resampled deterministically.
 
-Additional corruption families may later include:
-
-- premature closing via token permutation
-- cross-type closing swap
-- local closing displacement
+PRD 003 extends the implemented catalog with mismatched-close,
+premature-close, and unclosed-string constructions while retaining
+closing-order corruption as the strongest count-matched control.
 
 Each family must document which surface statistics it preserves. Corruption types must never be inferred only from the validator error; generation provenance and observed error are separate fields.
 
@@ -168,16 +168,20 @@ It must emit counts for every populated stratum.
 
 Split assignment must occur at `pair_id` group level. A valid example and all of its corruptions must remain in the same split.
 
-The initial split vocabulary is:
+The project split vocabulary, extended by PRD 003, is:
 
-- `train`
+- `base_train`
+- `adaptation`
 - `validation`
 - `test_in_distribution`
 - `test_depth_generalization`
 - `test_length_generalization`
 - `test_depth_and_length_generalization`
 
-Exact boundaries remain configuration, not hard-coded logic. The planned default is training reference depths 1-4 and depth-generalization testing at reference depths 5-8.
+Exact boundaries remain configuration, not hard-coded logic. The default uses
+reference depths 1-4 for initial training/adaptation and depths 5-8 for
+depth-generalization testing. Initial training and adaptation examples are
+separate pair groups.
 
 The generator must detect:
 
@@ -289,7 +293,7 @@ This report describes the dataset only. It is not the model-evaluation plan.
 1. Finalize the record schema against PRD 001 result types.
 2. Implement valid-string enumeration for small bounds.
 3. Add seeded constrained sampling.
-4. Implement and validate closing-order corruptions.
+4. Implement and validate the controlled corruption catalog.
 5. Add prefix-target materialization.
 6. Implement pair-level split assignment.
 7. Add leakage and duplication audits.
@@ -300,8 +304,8 @@ This report describes the dataset only. It is not the model-evaluation plan.
 
 - RNN versus Transformer.
 - Acceptor versus next-token objective.
-- Model vocabulary IDs, padding, batching, and masking.
-- Final training-corpus size.
-- Final class ratio and invalid-example multiplicity.
+- Model-specific use of canonical vocabulary IDs, padding, batching, and masking.
+- Final task-specific training view derived from the frozen master corpus.
+- Final task-specific class ratio.
 - Final evaluation metrics and statistical tests.
 - Whether later experiments train only on valid sequences or on both classes.

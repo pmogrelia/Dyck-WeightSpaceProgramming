@@ -39,9 +39,15 @@ def assign_split(
         return "test_length_generalization"
 
     fraction = _stable_fraction(pair_id)
-    if fraction < config.train_fraction:
-        return "train"
-    if fraction < config.train_fraction + config.validation_fraction:
+    if fraction < config.base_train_fraction:
+        return "base_train"
+    if fraction < config.base_train_fraction + config.adaptation_fraction:
+        return "adaptation"
+    if fraction < (
+        config.base_train_fraction
+        + config.adaptation_fraction
+        + config.validation_fraction
+    ):
         return "validation"
     return "test_in_distribution"
 

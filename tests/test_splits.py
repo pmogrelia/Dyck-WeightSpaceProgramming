@@ -17,6 +17,7 @@ def record(example_id, pair_id, tokens, is_valid, split):
         reference_depth=1,
         token_counts=(),
         corruption_type=None,
+        corruption_properties=(),
         first_error_index=None,
         observed_error_type=None,
         prefix_targets=(),
@@ -56,14 +57,14 @@ class SplitTest(unittest.TestCase):
 
     def test_audit_passes_clean_records(self):
         rows = (
-            record("v", "p", ("(", ")"), True, "train"),
-            record("i", "p", (")", "("), False, "train"),
+            record("v", "p", ("(", ")"), True, "base_train"),
+            record("i", "p", (")", "("), False, "base_train"),
         )
         self.assertTrue(audit_records(rows)["passed"])
 
     def test_audit_detects_pair_leakage(self):
         rows = (
-            record("v", "p", ("(", ")"), True, "train"),
+            record("v", "p", ("(", ")"), True, "base_train"),
             record("i", "p", (")", "("), False, "validation"),
         )
         audit = audit_records(rows)

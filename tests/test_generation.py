@@ -5,8 +5,8 @@ from collections import Counter
 from pathlib import Path
 
 from dyck.dataset_schema import GenerationConfig, SplitConfig
-from dyck.generation import generate_records
-from dyck.io import read_records, write_dataset
+from dyck.generation import GenerationExhausted, generate_records
+from dyck.io import read_records, verify_dataset_directory, write_dataset
 from dyck.language import EOS, validate
 from dyck.splits import audit_records
 
@@ -16,7 +16,7 @@ class DatasetGenerationTest(unittest.TestCase):
         self.config = GenerationConfig(
             seed=167,
             valid_count=12,
-            invalid_per_valid=1,
+            invalid_per_corruption=1,
             min_length=4,
             max_length=12,
             min_depth=1,
@@ -47,7 +47,7 @@ class DatasetGenerationTest(unittest.TestCase):
         alternate_config = GenerationConfig(
             seed=self.config.seed + 1,
             valid_count=self.config.valid_count,
-            invalid_per_valid=self.config.invalid_per_valid,
+            invalid_per_corruption=self.config.invalid_per_corruption,
             min_length=self.config.min_length,
             max_length=self.config.max_length,
             min_depth=self.config.min_depth,
@@ -85,11 +85,87 @@ class DatasetGenerationTest(unittest.TestCase):
             self.assertEqual(0, item.prefix_targets[0]["prefix_length"])
             self.assertEqual(item.length, item.prefix_targets[-1]["prefix_length"])
 
+    def test_exact_depth_length_quotas_and_corruption_catalog(self):
+        config = GenerationConfig(
+            seed=9,
+            valid_count=1,
+            valid_per_stratum=2,
+            invalid_per_corruption=1,
+            min_length=4,
+            max_length=8,
+            min_depth=1,
+            max_depth=4,
+            corruption_types=(
+                "closing_order",
+                "mismatched_close",
+                "premature_close",
+                "unclosed",
+            ),
+        )
+        records, _ = generate_records(config)
+        valid_records = [record for record in records if record.is_valid]
+        counts = Counter(
+            (record.reference_depth, record.length) for record in valid_records
+        )
+        expected_strata = {
+            (depth, length)
+            for length in range(4, 9, 2)
+            for depth in range(1, 5)
+            if 2 * depth <= length
+        }
+        self.assertEqual({stratum: 2 for stratum in expected_strata}, counts)
+        for pair_id in {record.pair_id for record in records}:
+            pair = [record for record in records if record.pair_id == pair_id]
+            self.assertEqual(1, sum(record.is_valid for record in pair))
+            self.assertEqual(
+                set(config.corruption_types),
+                {record.corruption_type for record in pair if not record.is_valid},
+            )
+            self.assertTrue(
+                all(record.corruption_properties for record in pair if not record.is_valid)
+            )
+
+    def test_stratum_overrides_and_impossible_quota_failure(self):
+        config = GenerationConfig(
+            seed=11,
+            valid_count=1,
+            valid_per_stratum=2,
+            stratum_quota_overrides={"depth=1:length=4": 1},
+            invalid_per_corruption=1,
+            min_length=4,
+            max_length=4,
+            min_depth=1,
+            max_depth=2,
+            corruption_types=("mismatched_close",),
+        )
+        records, _ = generate_records(config)
+        counts = Counter(
+            (record.reference_depth, record.length)
+            for record in records
+            if record.is_valid
+        )
+        self.assertEqual({(1, 4): 1, (2, 4): 2}, counts)
+
+        impossible = GenerationConfig(
+            seed=11,
+            valid_count=1,
+            valid_per_stratum=3,
+            invalid_per_corruption=1,
+            min_length=4,
+            max_length=4,
+            min_depth=1,
+            max_depth=2,
+            corruption_types=("closing_order",),
+            max_attempts=100,
+        )
+        with self.assertRaises(GenerationExhausted):
+            generate_records(impossible)
+
     def test_eos_serialization(self):
         config = GenerationConfig(
             seed=2,
             valid_count=2,
-            invalid_per_valid=1,
+            invalid_per_corruption=1,
             min_length=4,
             max_length=8,
             min_depth=1,
@@ -111,8 +187,56 @@ class DatasetGenerationTest(unittest.TestCase):
                 self.assertTrue((output / name).is_file())
             report = json.loads((output / "quality_report.json").read_text())
             self.assertTrue(report["integrity_audit"]["passed"])
+            self.assertEqual(
+                report["pair_count"], sum(report["pairs_by_split"].values())
+            )
             self.assertIn("total_tokens", report["bracket_composition"])
             self.assertIn("records_by_composition", report["bracket_composition"])
+            self.assertTrue(verify_dataset_directory(output)["passed"])
+
+    def test_manifest_verifier_detects_tampering(self):
+        records, stats = generate_records(self.config)
+        with tempfile.TemporaryDirectory() as directory:
+            output = Path(directory)
+            write_dataset(output, self.config, records, stats)
+            with (output / "records.jsonl").open("a", encoding="utf-8") as handle:
+                handle.write("\n")
+            verification = verify_dataset_directory(output)
+            self.assertFalse(verification["passed"])
+            self.assertTrue(
+                any("checksum" in error for error in verification["errors"])
+            )
+
+    def test_depth_matching_report_excludes_length_ood(self):
+        config = GenerationConfig(
+            seed=4,
+            valid_count=1,
+            valid_per_stratum=1,
+            invalid_per_corruption=1,
+            min_length=4,
+            max_length=18,
+            min_depth=1,
+            max_depth=6,
+            corruption_types=("mismatched_close",),
+            split=SplitConfig(
+                train_max_depth=4,
+                train_max_length=12,
+                depth_ood_min=5,
+                depth_ood_max=6,
+                length_ood_min=14,
+            ),
+        )
+        records, stats = generate_records(config)
+        with tempfile.TemporaryDirectory() as directory:
+            output = Path(directory)
+            write_dataset(output, config, records, stats)
+            matching = json.loads((output / "quality_report.json").read_text())[
+                "depth_length_matching"
+            ]
+            self.assertTrue(matching["10"]["matched_depth_comparison_available"])
+            self.assertTrue(matching["12"]["matched_depth_comparison_available"])
+            self.assertFalse(matching["14"]["matched_depth_comparison_available"])
+            self.assertTrue(matching["14"]["is_length_generalization"])
 
     def test_serialized_outputs_are_reproducible_except_timestamp(self):
         records, stats = generate_records(self.config)

@@ -3,6 +3,8 @@
 from dataclasses import asdict, dataclass, field
 from typing import Any, Dict, Optional, Tuple
 
+from .corruptions import CORRUPTION_PROPERTIES
+
 
 @dataclass(frozen=True)
 class SplitConfig:
@@ -11,7 +13,8 @@ class SplitConfig:
     depth_ood_min: int = 5
     depth_ood_max: int = 8
     length_ood_min: int = 18
-    train_fraction: float = 0.8
+    base_train_fraction: float = 0.65
+    adaptation_fraction: float = 0.15
     validation_fraction: float = 0.1
     test_fraction: float = 0.1
 
@@ -24,10 +27,20 @@ class SplitConfig:
             raise ValueError("depth_ood_max must be at least depth_ood_min")
         if self.length_ood_min <= self.train_max_length:
             raise ValueError("length_ood_min must exceed train_max_length")
-        total = self.train_fraction + self.validation_fraction + self.test_fraction
+        total = (
+            self.base_train_fraction
+            + self.adaptation_fraction
+            + self.validation_fraction
+            + self.test_fraction
+        )
         if abs(total - 1.0) > 1e-9:
             raise ValueError("in-distribution split fractions must sum to 1")
-        if min(self.train_fraction, self.validation_fraction, self.test_fraction) < 0:
+        if min(
+            self.base_train_fraction,
+            self.adaptation_fraction,
+            self.validation_fraction,
+            self.test_fraction,
+        ) < 0:
             raise ValueError("split fractions must be non-negative")
 
 
@@ -35,7 +48,9 @@ class SplitConfig:
 class GenerationConfig:
     seed: int = 167
     valid_count: int = 100
-    invalid_per_valid: int = 1
+    valid_per_stratum: Optional[int] = None
+    stratum_quota_overrides: Dict[str, int] = field(default_factory=dict)
+    invalid_per_corruption: int = 1
     min_length: int = 4
     max_length: int = 16
     min_depth: int = 1
@@ -43,14 +58,33 @@ class GenerationConfig:
     include_eos: bool = False
     corruption_types: Tuple[str, ...] = ("closing_order",)
     max_attempts: int = 100000
-    schema_version: str = "1.0"
+    schema_version: str = "2.0"
     split: SplitConfig = field(default_factory=SplitConfig)
 
     def validate(self) -> None:
-        if self.valid_count <= 0:
+        if self.valid_count <= 0 and self.valid_per_stratum is None:
             raise ValueError("valid_count must be positive")
-        if self.invalid_per_valid < 0:
-            raise ValueError("invalid_per_valid must be non-negative")
+        if self.valid_per_stratum is not None and self.valid_per_stratum <= 0:
+            raise ValueError("valid_per_stratum must be positive when set")
+        if self.stratum_quota_overrides and self.valid_per_stratum is None:
+            raise ValueError("stratum overrides require valid_per_stratum")
+        for key, quota in self.stratum_quota_overrides.items():
+            if quota <= 0:
+                raise ValueError("stratum override quotas must be positive")
+            if not key.startswith("depth=") or ":length=" not in key:
+                raise ValueError("invalid stratum override key: {}".format(key))
+            depth_text, length_text = key.split(":")
+            depth = int(depth_text.split("=", 1)[1])
+            length = int(length_text.split("=", 1)[1])
+            if not (
+                self.min_depth <= depth <= self.max_depth
+                and self.min_length <= length <= self.max_length
+                and length % 2 == 0
+                and 2 * depth <= length
+            ):
+                raise ValueError("override targets an infeasible stratum: {}".format(key))
+        if self.invalid_per_corruption not in (0, 1):
+            raise ValueError("invalid_per_corruption currently supports only 0 or 1")
         if self.min_length < 0 or self.max_length < self.min_length:
             raise ValueError("invalid length range")
         if self.min_length % 2 or self.max_length % 2:
@@ -61,11 +95,11 @@ class GenerationConfig:
             raise ValueError("max_depth cannot exceed the number of bracket pairs")
         if self.max_attempts <= 0:
             raise ValueError("max_attempts must be positive")
-        supported = {"closing_order"}
+        supported = set(CORRUPTION_PROPERTIES)
         unknown = set(self.corruption_types) - supported
         if unknown:
             raise ValueError("unsupported corruption types: {}".format(sorted(unknown)))
-        if self.invalid_per_valid and not self.corruption_types:
+        if self.invalid_per_corruption and not self.corruption_types:
             raise ValueError("at least one corruption type is required")
         self.split.validate()
         for depth in range(self.min_depth, self.max_depth + 1):
@@ -90,6 +124,19 @@ class GenerationConfig:
         result["corruption_types"] = list(self.corruption_types)
         return result
 
+    def quota_for(self, depth: int, length: int) -> int:
+        if self.valid_per_stratum is None:
+            raise ValueError("quota_for requires valid_per_stratum")
+        key = "depth={}:length={}".format(depth, length)
+        return self.stratum_quota_overrides.get(key, self.valid_per_stratum)
+
+    @classmethod
+    def from_dict(cls, value: Dict[str, Any]) -> "GenerationConfig":
+        payload = dict(value)
+        payload["corruption_types"] = tuple(payload.get("corruption_types", ("closing_order",)))
+        payload["split"] = SplitConfig(**payload.get("split", {}))
+        return cls(**payload)
+
 
 @dataclass(frozen=True)
 class ExampleRecord:
@@ -104,6 +151,7 @@ class ExampleRecord:
     reference_depth: int
     token_counts: Tuple[Tuple[str, int], ...]
     corruption_type: Optional[str]
+    corruption_properties: Tuple[Tuple[str, bool], ...]
     first_error_index: Optional[int]
     observed_error_type: Optional[str]
     prefix_targets: Tuple[Dict[str, Any], ...]
@@ -123,6 +171,7 @@ class ExampleRecord:
             "reference_depth": self.reference_depth,
             "token_counts": dict(self.token_counts),
             "corruption_type": self.corruption_type,
+            "corruption_properties": dict(self.corruption_properties),
             "first_error_index": self.first_error_index,
             "observed_error_type": self.observed_error_type,
             "prefix_targets": list(self.prefix_targets),
@@ -146,6 +195,9 @@ class ExampleRecord:
             reference_depth=int(value["reference_depth"]),
             token_counts=tuple((token, int(counts.get(token, 0))) for token in token_order),
             corruption_type=value.get("corruption_type"),
+            corruption_properties=tuple(
+                sorted(value.get("corruption_properties", {}).items())
+            ),
             first_error_index=value.get("first_error_index"),
             observed_error_type=value.get("observed_error_type"),
             prefix_targets=tuple(value["prefix_targets"]),

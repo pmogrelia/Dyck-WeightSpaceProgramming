@@ -17,6 +17,7 @@ and evaluation remain deliberately outside this PRD rather than unfinished work.
 | Structural summaries and token counts | `src/dyck/language.py` | summary tests |
 | Independent exhaustive validation | enumeration plus reference checker | `tests/test_language_properties.py` |
 | ML-framework independence and public documentation | packaging metadata, `README.md` | isolated install and standard-library-only test run |
+| Stable model-interface vocabulary | `src/dyck/vocabulary.py` (PRD 003) | round-trip and misuse tests |
 
 ## Purpose
 
@@ -229,6 +230,6 @@ Tests must also cover unknown tokens and configurable depth limits.
 
 - RNN versus Transformer.
 - Acceptor versus next-token objective.
-- Integer vocabulary and special model tokens such as padding or beginning-of-sequence.
+- Model-specific use of the canonical PRD 003 vocabulary, padding, and beginning-of-sequence token.
 - Dataset size, sampling distribution, and class balance.
 - Evaluation thresholds and metrics.

@@ -158,14 +158,14 @@ This is a starting proposal, not a fixed assignment.
 
 ### 1. Language and dataset
 
-**Starts with:** the existing language validator, generator, tests, and PRDs in
-this repository.
+**Starts with:** the frozen architecture-neutral master corpus and its validator,
+generator, tests, and PRDs in this repository.
 
 - Read through the generator and run its tests and example command.
-- Agree with the group on final depth ranges, length ranges, dataset size, class
-  balance, and number of invalid examples per valid string.
-- Generate and freeze the final train, validation, in-distribution test, and
-  depth-generalization test sets. Save the exact configuration and seed.
+- Review the master corpus configuration, quotas, corruption families, and
+  base-training/adaptation/validation/test boundaries with the group.
+- After the task decision, derive the appropriate acceptor or next-token view
+  without changing master records, pair groups, or held-out assignments.
 - Inspect samples manually and confirm that invalid partners preserve length and
   bracket counts while actually violating nesting order.
 - Check the generated quality report for duplicates, pair leakage, class
@@ -176,9 +176,9 @@ this repository.
 depth/length controls, and leakage prevention. Produce a table with example and
 pair counts by split and depth.
 
-**Done when:** everyone is using one versioned dataset, its integrity checks
-pass, and the data-methods subsection and summary table are ready to paste into
-the paper.
+**Done when:** everyone is using task-specific views derived from the same
+versioned master corpus, its integrity checks pass, and the data-methods
+subsection and summary table are ready to paste into the paper.
 
 ### 2. Target model and standard training
 

@@ -1,0 +1,29 @@
+{
+  "artifact_paths": [],
+  "changed_parameter_count": null,
+  "changed_parameter_fraction": null,
+  "command": "replace with the exact command",
+  "condition": "baseline",
+  "configuration": {},
+  "cost_usd": null,
+  "dataset_manifest_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+  "editing_model": null,
+  "editing_provider": null,
+  "input_tokens": null,
+  "notes": "",
+  "objective": null,
+  "output_checkpoint_id": "replace-me",
+  "output_tokens": null,
+  "prompt_path": null,
+  "response_path": null,
+  "run_id": "replace-me",
+  "runtime_seconds": null,
+  "seed": 167,
+  "source_checkpoint_id": "replace-me",
+  "stage": "initial_training",
+  "target_architecture": null,
+  "timestamp_utc": "replace-me",
+  "visible_splits": [
+    "base_train"
+  ]
+}

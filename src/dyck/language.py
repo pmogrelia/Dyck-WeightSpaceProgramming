@@ -8,8 +8,8 @@ from collections import Counter
 from typing import Iterable, List, Optional, Sequence, Tuple
 
 from .types import PrefixState, SequenceSummary, ValidationResult
+from .vocabulary import EOS
 
-EOS = "<eos>"
 OPEN_TO_CLOSE = {"(": ")", "[": "]"}
 CLOSE_TO_OPEN = {close: open_ for open_, close in OPEN_TO_CLOSE.items()}
 OPEN_TOKENS = tuple(OPEN_TO_CLOSE)

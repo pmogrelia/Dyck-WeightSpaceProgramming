@@ -6,7 +6,7 @@ import random
 from collections import Counter
 from typing import Any, Dict, Iterator, List, Optional, Sequence, Set, Tuple
 
-from .corruptions import closing_order_corruptions
+from .corruptions import CORRUPTION_PROPERTIES, generate_corruptions
 from .dataset_schema import ExampleRecord, GenerationConfig, GenerationStats
 from .language import EOS, OPEN_TO_CLOSE, analyze_prefixes, summarize, validate
 from .splits import assign_split
@@ -131,6 +131,7 @@ def _make_record(
     source_valid_id: Optional[str],
     reference_depth: int,
     corruption_type: Optional[str],
+    corruption_properties: Tuple[Tuple[str, bool], ...],
     split: str,
     config_id: str,
     schema_version: str,
@@ -152,6 +153,7 @@ def _make_record(
         reference_depth=reference_depth,
         token_counts=summary.token_counts,
         corruption_type=corruption_type,
+        corruption_properties=corruption_properties,
         first_error_index=summary.first_error_index,
         observed_error_type=summary.error_type,
         prefix_targets=_prefix_targets(tokens),
@@ -173,20 +175,42 @@ def generate_records(
     used_valid: Set[Tuple[str, ...]] = set()
     used_invalid: Set[Tuple[str, ...]] = set()
     target_depths = list(range(config.min_depth, config.max_depth + 1))
-
-    while stats.accepted_valid < config.valid_count and stats.attempts < config.max_attempts:
-        stats.attempts += 1
-        target_depth = target_depths[stats.accepted_valid % len(target_depths)]
-        minimum_compatible_length = max(config.min_length, 2 * target_depth)
-        compatible_lengths = list(
-            range(minimum_compatible_length, config.max_length + 1, 2)
+    exact_strata = [
+        (depth, length)
+        for length in range(config.min_length, config.max_length + 1, 2)
+        for depth in target_depths
+        if 2 * depth <= length
+    ]
+    if config.valid_per_stratum is not None:
+        target_schedule = []
+        maximum_quota = max(
+            config.quota_for(depth, length) for depth, length in exact_strata
         )
-        if not compatible_lengths:
-            raise GenerationExhausted(
-                "no configured sequence length can realize depth {}".format(target_depth)
+        for quota_index in range(maximum_quota):
+            for depth, length in exact_strata:
+                if quota_index < config.quota_for(depth, length):
+                    target_schedule.append((depth, length))
+        requested_valid = len(target_schedule)
+    else:
+        target_schedule = []
+        requested_valid = config.valid_count
+
+    while stats.accepted_valid < requested_valid and stats.attempts < config.max_attempts:
+        stats.attempts += 1
+        if config.valid_per_stratum is not None:
+            target_depth, length = target_schedule[stats.accepted_valid]
+        else:
+            target_depth = target_depths[stats.accepted_valid % len(target_depths)]
+            minimum_compatible_length = max(config.min_length, 2 * target_depth)
+            compatible_lengths = list(
+                range(minimum_compatible_length, config.max_length + 1, 2)
             )
-        length = rng.choice(compatible_lengths)
-        bracket_tokens = _random_valid_sequence(rng, length, config.max_depth)
+            if not compatible_lengths:
+                raise GenerationExhausted(
+                    "no configured sequence length can realize depth {}".format(target_depth)
+                )
+            length = rng.choice(compatible_lengths)
+        bracket_tokens = _random_valid_sequence(rng, length, target_depth)
         if bracket_tokens in used_valid:
             stats.rejected_duplicate_valid += 1
             continue
@@ -195,22 +219,26 @@ def generate_records(
             stats.rejected_depth += 1
             continue
 
-        corruptions: List[Tuple[str, Tuple[str, ...]]] = []
-        if "closing_order" in config.corruption_types:
-            candidates = list(closing_order_corruptions(bracket_tokens))
-            rng.shuffle(candidates)
-            corruptions.extend(("closing_order", candidate) for candidate in candidates)
-
-        unique_corruptions = []
+        selected_corruptions: List[Tuple[str, Tuple[str, ...]]] = []
+        corruption_failure = False
         local_seen: Set[Tuple[str, ...]] = set()
-        for corruption_type, candidate in corruptions:
-            if candidate in used_invalid or candidate in local_seen or candidate in used_valid:
-                stats.rejected_duplicate_corruption += 1
-                continue
-            local_seen.add(candidate)
-            unique_corruptions.append((corruption_type, candidate))
+        for corruption_type in config.corruption_types:
+            candidates = list(generate_corruptions(bracket_tokens, corruption_type))
+            rng.shuffle(candidates)
+            usable = []
+            for candidate in candidates:
+                if candidate in used_invalid or candidate in local_seen or candidate in used_valid:
+                    stats.rejected_duplicate_corruption += 1
+                    continue
+                usable.append(candidate)
+            if len(usable) < config.invalid_per_corruption:
+                corruption_failure = True
+                break
+            for candidate in usable[: config.invalid_per_corruption]:
+                local_seen.add(candidate)
+                selected_corruptions.append((corruption_type, candidate))
 
-        if len(unique_corruptions) < config.invalid_per_valid:
+        if corruption_failure:
             stats.rejected_no_corruption += 1
             continue
 
@@ -224,6 +252,7 @@ def generate_records(
             source_valid_id=None,
             reference_depth=depth,
             corruption_type=None,
+            corruption_properties=(),
             split=split,
             config_id=config_id,
             schema_version=config.schema_version,
@@ -232,7 +261,7 @@ def generate_records(
         used_valid.add(bracket_tokens)
         stats.accepted_valid += 1
 
-        for corruption_type, invalid_tokens in unique_corruptions[: config.invalid_per_valid]:
+        for corruption_type, invalid_tokens in selected_corruptions:
             stored_invalid_tokens = invalid_tokens + ((EOS,) if config.include_eos else ())
             records.append(
                 _make_record(
@@ -242,6 +271,9 @@ def generate_records(
                     source_valid_id=valid_record.example_id,
                     reference_depth=depth,
                     corruption_type=corruption_type,
+                    corruption_properties=tuple(
+                        sorted(CORRUPTION_PROPERTIES[corruption_type].items())
+                    ),
                     split=split,
                     config_id=config_id,
                     schema_version=config.schema_version,
@@ -250,11 +282,11 @@ def generate_records(
             used_invalid.add(invalid_tokens)
             stats.accepted_invalid += 1
 
-    if stats.accepted_valid < config.valid_count:
+    if stats.accepted_valid < requested_valid:
         raise GenerationExhausted(
             "generated {} of {} requested valid pair groups after {} attempts; "
             "relax constraints or increase max_attempts".format(
-                stats.accepted_valid, config.valid_count, stats.attempts
+                stats.accepted_valid, requested_valid, stats.attempts
             )
         )
 
