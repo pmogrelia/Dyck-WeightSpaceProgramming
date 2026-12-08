@@ -158,6 +158,10 @@ This is a starting proposal, not a fixed assignment.
 
 ### 1. Language and dataset
 
+**Already done:** the Dyck-2 validator, canonical vocabulary, four corruption
+families, quota-driven generator, frozen 2,600-record master corpus, split
+manifests, and leakage/checksum audits are implemented and tested.
+
 **Starts with:** the frozen architecture-neutral master corpus and its validator,
 generator, tests, and PRDs in this repository.
 
@@ -181,6 +185,10 @@ versioned master corpus, its integrity checks pass, and the data-methods
 subsection and summary table are ready to paste into the paper.
 
 ### 2. Target model and standard training
+
+**Already done:** the shared token IDs, data boundaries, architecture-size
+options, parameter estimates, M5 Air runtime estimates, and recommended GRU and
+Transformer configurations are documented. No target model has been trained yet.
 
 **Starts with:** the group decision and frozen dataset from Track 1.
 
@@ -208,6 +216,10 @@ documented command and are ready for the same held-out comparison.
 
 ### 3. Weight-space programming
 
+**Already done:** a separate adaptation split, held-out access rules, target-size
+and weight-payload estimates, and a validated run-log template are available.
+Checkpoint export, prompting, and weight application are not implemented yet.
+
 **Starts with:** the shared checkpoint from Track 2 and an adaptation/error set
 that does not include held-out test examples.
 
@@ -231,6 +243,10 @@ track-specific failure/limitation notes and produce a cost/change summary table.
 prompt, response, and validated parameter diff.
 
 ### 4. Integration, analysis, and paper
+
+**Already done:** the master corpus has sealed in-distribution and generalization
+splits, depth/length/corruption metadata, matched-depth reports, and reproducible
+manifests. Decision-specific evaluation metrics and results do not exist yet.
 
 **Starts with:** the frozen data plus baseline, fine-tuned, and edited checkpoints.
 
