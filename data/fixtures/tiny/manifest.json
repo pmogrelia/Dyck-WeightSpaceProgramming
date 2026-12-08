@@ -5,19 +5,19 @@
       "sha256": "734c73c396675f51655e1250991978c88d82e20cf2b5be827a2973f19557a1ae"
     },
     "quality_report.json": {
-      "bytes": 967,
-      "sha256": "973cef0481f45a88a622c395f4184051d7434c91ef66dd7af040e8f85a4dd4c1"
+      "bytes": 1208,
+      "sha256": "d98b2b855a66d02deaa6b8f755547a62ef957a6677770f203771a6c21bbd277b"
     },
     "records.jsonl": {
       "bytes": 12330,
       "sha256": "a94f064366a27b8df7e1e38106cb1c8dcae5b6b78eb48e2ccda1eede7f67430c"
     }
   },
-  "generated_at_utc": "2026-12-08T00:34:53.424014+00:00",
+  "generated_at_utc": "2026-12-08T00:47:09.021386+00:00",
   "pair_count": 4,
   "record_count": 8,
   "schema_version": "1.0",
-  "source_commit": null,
+  "source_commit": "cd9357b7e904780e7c554968d14150b14ee2c7dc",
   "statistics": {
     "by_split": {
       "test_in_distribution": 2,
