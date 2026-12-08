@@ -1,148 +1,99 @@
-# Dyck Weight-Space Programming: Team Project Plan
+# Dyck Weight-Space Programming: Team Call Guide
 
-This document is a starting point for our group call. The main goal is to make
-the remaining design decision together, divide the work clearly, and agree on
-how the pieces will reconnect. The proposed split is flexible; we can adjust it
-around everyone's interests and availability.
+## What we are building
 
-## What we are trying to learn
+We want to test whether an LLM can improve a small model's handling of Dyck-2
+structure by directly editing its weights, compared with ordinary fine-tuning.
 
-Our central question is whether an LLM can improve a small model's handling of
-Dyck-2 structure by editing its weights directly, and how that compares with
-ordinary gradient-based training.
+The repository already has the shared language and dataset foundation. It
+validates Dyck-2 strings, creates matched valid/invalid examples, controls for
+depth, and checks for data leakage.
 
-The core language and dataset infrastructure is already in the repository. It
-validates Dyck-2 strings, generates matched valid/invalid pairs, supports depths
-1-8, prevents split leakage, and records both sequence labels and prefix-level
-information. This work is intentionally compatible with either direction below.
+## The decision we need to make
 
-## The decision we need to make on the call
+There are two separate choices. Either architecture can perform either task.
 
-There are two related decisions, but they should not be treated as the same
-decision.
-
-### 1. What task should the model perform?
+### Task
 
 | Acceptor / classifier | Next-token language model |
 | --- | --- |
-| Predict whether a complete string is valid. | Predict the next bracket from each prefix. |
-| Cleaner success criterion and simpler metrics. | Closer to conventional language modeling. |
-| Smaller output and easier initial experiment. | Provides a richer signal at every token. |
-| Minimal pairs can be evaluated directly. | Minimal pairs are compared using sequence probability or surprisal. |
+| Predict whether a whole string is valid. | Predict the next bracket from each prefix. |
+| Simpler experiment and direct minimal-pair evaluation. | Closer to standard language modeling. |
+| Lower-risk primary task. | Richer training signal but more complex analysis. |
 
-### 2. What architecture should perform it?
+### Architecture
 
 | RNN / GRU / LSTM | Small Transformer |
 | --- | --- |
-| Fewer parameters and a natural sequential bias. | More directly connected to modern language models. |
-| Easier to serialize and expose to a weight-editing LLM. | Matches the architecture described in our original brief. |
-| Prior Dyck work gives us useful comparisons. | May require a larger weight-editing context and budget. |
+| Fewer parameters and easier weight export/editing. | Closer to modern language models. |
+| Natural sequential bias and relevant prior Dyck work. | Matches our original project brief. |
+| More feasible for repeated editing runs. | Likely requires more API context and budget. |
 
-The objective and architecture are independent: an RNN or Transformer can be
-used as either an acceptor or a next-token model.
+A practical low-risk choice is a small recurrent acceptor, with a Transformer
+or next-token model as a stretch comparison. We should decide together based on
+scientific value, implementation time, and whether the model's weights fit
+comfortably into the editing workflow.
 
-### Suggested decision rule
+Before ending the call, we should complete this sentence:
 
-We should choose the smallest experiment that still answers an interesting
-question and that we can run repeatedly. A reasonable low-risk primary design
-is a small recurrent acceptor, with a Transformer or next-token experiment as a
-stretch comparison. We should only choose a larger design if we are confident
-that its weights fit comfortably into the editing workflow and our available
-API budget.
+> Our primary target is a **[architecture]** trained as a **[task]**.
 
-Before ending the call, we should write down one sentence fixing:
+## Proposed four-person work split
 
-> Our primary target model is a **[architecture]** trained as a **[task]**.
+This is a starting proposal, not a fixed assignment.
 
-## Suggested four-person work split
-
-These areas can move mostly in parallel after the primary design is chosen.
-
-### A. Language and dataset quality
+### 1. Language and dataset
 
 - Review the existing generator and fixture data.
-- Generate the final train, validation, in-distribution, and depth-generalization datasets.
-- Check class balance, depth/length coverage, corruption types, and leakage reports.
-- Document the final dataset configuration so every experiment uses the same data.
+- Produce the final train, validation, and generalization datasets.
+- Verify balance, depth/length coverage, minimal pairs, and leakage reports.
 
-**Handoff:** versioned dataset files and a short data-summary table.
+**Deliverable:** versioned data plus a short dataset summary.
 
-### B. Target model and conventional-training baseline
+### 2. Target model and standard training
 
 - Implement the chosen model and task head.
-- Train the initial shared checkpoint and record all hyperparameters.
-- Establish baseline performance before adaptation.
-- Fine-tune copies of the shared checkpoint using conventional gradient descent.
-- Save reproducible checkpoints and training curves.
+- Train and save the shared starting checkpoint.
+- Run the baseline and conventional fine-tuning condition.
 
-**Handoff:** baseline and fine-tuned checkpoints plus their training logs.
+**Deliverable:** checkpoints, hyperparameters, and training logs.
 
-### C. Weight-space programming workflow
+### 3. Weight-space programming
 
-- Export the shared checkpoint in a compact, readable representation.
-- Prepare the editing prompt with the architecture, goal, and permitted evidence.
-- Validate every returned edit for parameter name, shape, type, and numerical sanity.
-- Record API model, tokens, cost, runtime, and exact parameter changes.
-- Save each edited checkpoint without overwriting its source checkpoint.
+- Export the shared checkpoint in a compact format.
+- Build the editing prompt and safely apply returned changes.
+- Record the API model, prompts, tokens, cost, runtime, and changed parameters.
 
-**Handoff:** edited checkpoints, prompts/responses, and a parameter-change report.
+**Deliverable:** edited checkpoints and a complete edit log.
 
-### D. Experiment integration, analysis, and paper
+### 4. Integration, analysis, and paper
 
-- Freeze the comparison protocol once the task decision is made.
-- Run the same held-out tests on baseline, fine-tuned, and weight-edited models.
-- Aggregate results across seeds and break them down by depth, length, and error type.
-- Produce the main tables and plots.
-- Maintain the paper outline, integrate everyone's methods/results notes, and verify references.
-- Make sure the final paper links to this repository and that the repository is understandable.
+- Run the same held-out comparison on baseline, fine-tuned, and edited models.
+- Summarize results by depth, length, error type, and seed.
+- Produce figures and assemble the paper, limitations, references, and code link.
 
-**Handoff:** final result tables/figures, analysis notes, and an assembled draft.
+**Deliverable:** result tables/plots and the combined paper draft.
 
-## How the work reconnects
+## How the pieces reconnect
+
+All conditions must use the same architecture, starting checkpoint, and held-out
+data. The only intended difference is how the model is adapted.
 
 ```text
-Final task + architecture decision
-              |
-              v
-      Shared dataset and checkpoint
-        /          |           \
-       v           v            v
-  Baseline     Fine-tuning   Weight editing
-        \          |           /
-         \         |          /
-          v        v         v
-       One held-out comparison and analysis
-                      |
-                      v
-                Final paper + code
+Decision -> shared dataset + checkpoint
+         -> baseline / fine-tuning / weight editing
+         -> one held-out comparison
+         -> analysis, paper, and code
 ```
 
-The key fairness rule is that all three conditions start from the same model
-architecture and shared checkpoint, use the same held-out test sets, and differ
-only in how adaptation occurs.
+A negative weight-editing result is still useful if the comparison is controlled
+and we can clearly report where it failed.
 
-## Minimum result we need
+## Call agenda
 
-Even if weight editing does not improve the model, the project is still useful
-if we can report a controlled comparison. At minimum, we should have:
-
-- one clearly specified target task and architecture;
-- a shared starting checkpoint;
-- baseline, fine-tuned, and weight-edited conditions;
-- held-out results within the training-depth range and at unseen depths;
-- exact records of seeds, prompts, API cost, and parameter changes;
-- an honest discussion of failures and limitations;
-- runnable, documented code linked from the paper.
-
-## Proposed call agenda
-
-1. Confirm the research question and what counts as a successful project.
-2. Choose the primary task: acceptor or next-token prediction.
-3. Choose the target architecture: recurrent model or Transformer.
-4. Sanity-check model size against the weight-editing context and budget.
-5. Adjust and assign the four focus areas above.
-6. Agree on checkpoint/data interfaces and the next group check-in.
-
-The most important outcome of the call is not choosing the most ambitious
-experiment. It is leaving with one controlled experiment, four clear focus
-areas, and shared expectations about how the results will be combined.
+1. Confirm the research question and minimum successful result.
+2. Choose acceptor versus next-token prediction.
+3. Choose recurrent model versus Transformer.
+4. Check model size against the editing context and budget.
+5. Adjust and assign the four work areas.
+6. Agree on shared interfaces and the next check-in.
