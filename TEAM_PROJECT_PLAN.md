@@ -40,6 +40,42 @@ There are two separate choices. Either architecture can perform either task.
 | Natural sequential bias and relevant prior Dyck work. | Matches our original project brief. |
 | More feasible for repeated editing runs. | Likely requires more API context and budget. |
 
+### Rough compute estimate on an M5 MacBook Air
+
+These are planning estimates, not measured benchmarks. They assume the base M5
+Air with 16 GB unified memory, a small dataset of roughly 10,000-50,000 strings,
+sequence lengths under about 32 tokens, and target models no larger than roughly
+2 million parameters. Apple's base M5 Air has a 10-core CPU and 8-core GPU; GPU
+and memory configurations vary by model. See the [M5 MacBook Air technical
+specifications](https://support.apple.com/en-us/126320).
+
+| Primary design | One base-training run | Full three-seed local experiment* |
+| --- | ---: | ---: |
+| Small RNN acceptor | about 1-5 minutes | about 15-45 minutes |
+| Small RNN next-token predictor | about 3-10 minutes | about 30-90 minutes |
+| Tiny Transformer acceptor | about 5-20 minutes | about 45 minutes-2 hours |
+| Tiny Transformer next-token predictor | about 15-45 minutes | about 2-5 hours |
+
+\*The full estimate includes base training, conventional fine-tuning, and local
+evaluation across three seeds. It does not include editing-LLM API calls.
+
+Other expected timings:
+
+- Dataset generation, integrity checks, and ordinary evaluation should take
+  seconds to a few minutes.
+- Exporting, validating, and applying one weight edit locally should take less
+  than a minute for these model sizes.
+- Each editing-LLM call may take roughly 1-10 minutes of wall-clock time,
+  depending on provider latency and response length. Ten attempts could add
+  approximately 15-90 minutes, but API context limits and cost are more likely
+  to be constraints than the laptop.
+- If the model grows beyond a few million parameters, weight serialization and
+  API context size may become impractical before local training becomes
+  impossible.
+
+The model owner should time one short pilot run on the actual laptop, multiply
+by the planned epochs/seeds, and replace these estimates before final scheduling.
+
 A practical low-risk choice is a small recurrent acceptor, with a Transformer
 or next-token predictor as a stretch comparison. We should decide together based
 on scientific value, implementation time, and whether the target model's weights fit
@@ -87,6 +123,8 @@ the paper.
   Record layer sizes and the exact parameter count.
 - Write one reproducible training command/config with fixed seeds and logged
   hyperparameters.
+- Time a short pilot run on the actual M5 Air and update the planning estimate
+  before launching the full seed sweep.
 - Train the shared starting target model, save the checkpoint, and verify that it
   performs above trivial baselines before adaptation.
 - Copy that exact checkpoint for both adaptation conditions. Do not separately
