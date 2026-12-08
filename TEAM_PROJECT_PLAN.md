@@ -2,8 +2,19 @@
 
 ## What we are building
 
-We want to test whether an LLM can improve a small model's handling of Dyck-2
-structure by directly editing its weights, compared with ordinary fine-tuning.
+We want to test whether an external **editing LLM** can improve a small
+**target model's** handling of Dyck-2 structure by directly changing the target
+model's weights, compared with ordinary fine-tuning.
+
+There are two different models in this project:
+
+- The **target model** is the small RNN or Transformer that performs the Dyck-2
+  task and whose weights we evaluate.
+- The **editing LLM** is the external API model that reads information about the
+  target model and proposes weight changes.
+
+Choosing an RNN does not remove the LLM from the experiment. It means the RNN is
+the model being edited by the separate editing LLM.
 
 The repository already has the shared language and dataset foundation. It
 validates Dyck-2 strings, creates matched valid/invalid examples, controls for
@@ -15,7 +26,7 @@ There are two separate choices. Either architecture can perform either task.
 
 ### Task
 
-| Acceptor / classifier | Next-token language model |
+| Acceptor / classifier | Next-token predictor |
 | --- | --- |
 | Predict whether a whole string is valid. | Predict the next bracket from each prefix. |
 | Simpler experiment and direct minimal-pair evaluation. | Closer to standard language modeling. |
@@ -25,13 +36,13 @@ There are two separate choices. Either architecture can perform either task.
 
 | RNN / GRU / LSTM | Small Transformer |
 | --- | --- |
-| Fewer parameters and easier weight export/editing. | Closer to modern language models. |
+| Fewer parameters and easier weight export/editing. | Closer to modern sequence models. |
 | Natural sequential bias and relevant prior Dyck work. | Matches our original project brief. |
 | More feasible for repeated editing runs. | Likely requires more API context and budget. |
 
 A practical low-risk choice is a small recurrent acceptor, with a Transformer
-or next-token model as a stretch comparison. We should decide together based on
-scientific value, implementation time, and whether the model's weights fit
+or next-token predictor as a stretch comparison. We should decide together based
+on scientific value, implementation time, and whether the target model's weights fit
 comfortably into the editing workflow.
 
 Before ending the call, we should complete this sentence:
@@ -56,7 +67,7 @@ this repository.
   bracket counts while actually violating nesting order.
 - Check the generated quality report for duplicates, pair leakage, class
   balance, and coverage across depth, length, and corruption type.
-- Give the model and analysis tracks the frozen dataset paths and schema.
+- Give the target-model and analysis tracks the frozen dataset paths and schema.
 
 **Paper contribution:** explain Dyck-2, minimal-pair construction, data splits,
 depth/length controls, and leakage prevention. Produce a table with example and
@@ -76,7 +87,7 @@ the paper.
   Record layer sizes and the exact parameter count.
 - Write one reproducible training command/config with fixed seeds and logged
   hyperparameters.
-- Train the shared starting model, save the checkpoint, and verify that it
+- Train the shared starting target model, save the checkpoint, and verify that it
   performs above trivial baselines before adaptation.
 - Copy that exact checkpoint for both adaptation conditions. Do not separately
   initialize the fine-tuned and weight-edited models.
@@ -95,16 +106,16 @@ documented command and are ready for the same held-out comparison.
 **Starts with:** the shared checkpoint from Track 2 and an adaptation/error set
 that does not include held-out test examples.
 
-- Export the architecture and weights in a compact, deterministic format and
+- Export the target architecture and weights in a compact, deterministic format and
   estimate the prompt size before making paid calls.
-- Decide with the group what the editing LLM may see: architecture, weights,
+- Decide with the group what the editing LLM may see: target architecture and weights,
   task description, selected adaptation examples/errors, and no held-out data.
 - Write and version the exact prompt and response-processing procedure.
 - Validate every returned edit for parameter name, shape, type, finite values,
   and allowed scope before applying it to a copy of the shared checkpoint.
 - Run the agreed editing attempts without changing the protocol after seeing
   held-out results.
-- Record model/provider, prompts and responses, token usage, cost, runtime,
+- Record the editing model/provider, prompts and responses, token usage, cost, runtime,
   parameters changed, percentage changed, and change magnitudes.
 
 **Paper contribution:** describe the editing model, information provided,
@@ -163,7 +174,7 @@ and we can clearly report where it failed.
 
 1. Confirm the research question and minimum successful result.
 2. Choose acceptor versus next-token prediction.
-3. Choose recurrent model versus Transformer.
-4. Check model size against the editing context and budget.
+3. Choose the target architecture: recurrent model or Transformer.
+4. Check the target-model size against the editing LLM's context and budget.
 5. Adjust and assign the four work areas.
 6. Agree on shared interfaces and the next check-in.
