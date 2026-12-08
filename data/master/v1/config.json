@@ -1,0 +1,36 @@
+{
+  "corruption_types": [
+    "closing_order",
+    "mismatched_close",
+    "premature_close",
+    "unclosed"
+  ],
+  "include_eos": false,
+  "invalid_per_corruption": 1,
+  "max_attempts": 2000000,
+  "max_depth": 8,
+  "max_length": 24,
+  "min_depth": 1,
+  "min_length": 4,
+  "schema_version": "2.0",
+  "seed": 167,
+  "split": {
+    "adaptation_fraction": 0.15,
+    "base_train_fraction": 0.65,
+    "depth_ood_max": 8,
+    "depth_ood_min": 5,
+    "length_ood_min": 18,
+    "test_fraction": 0.1,
+    "train_max_depth": 4,
+    "train_max_length": 16,
+    "validation_fraction": 0.1
+  },
+  "stratum_quota_overrides": {
+    "depth=1:length=4": 2,
+    "depth=1:length=6": 6,
+    "depth=2:length=4": 2,
+    "depth=3:length=6": 6
+  },
+  "valid_count": 1,
+  "valid_per_stratum": 8
+}

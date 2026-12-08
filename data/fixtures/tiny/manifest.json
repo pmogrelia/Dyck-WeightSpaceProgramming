@@ -1,27 +1,27 @@
 {
   "files": {
     "config.json": {
-      "bytes": 494,
-      "sha256": "734c73c396675f51655e1250991978c88d82e20cf2b5be827a2973f19557a1ae"
+      "bytes": 600,
+      "sha256": "0facfd683633a54110a9c16a0f4d21b2371dc240825f687e8bbef49690e1386d"
     },
     "quality_report.json": {
-      "bytes": 1208,
-      "sha256": "d98b2b855a66d02deaa6b8f755547a62ef957a6677770f203771a6c21bbd277b"
+      "bytes": 2501,
+      "sha256": "2e1f6ea250d73e03160f9edb2aaa50938ea4abd9ba469e39b287604c033dfdf1"
     },
     "records.jsonl": {
-      "bytes": 12330,
-      "sha256": "a94f064366a27b8df7e1e38106cb1c8dcae5b6b78eb48e2ccda1eede7f67430c"
+      "bytes": 12397,
+      "sha256": "089f26287c741929ea6e8d5d76dfaccf5de139e27d5b5bdf197b2db8c380a57d"
     }
   },
-  "generated_at_utc": "2026-12-08T00:47:09.021386+00:00",
+  "generated_at_utc": "2026-12-08T00:57:46.017968+00:00",
   "pair_count": 4,
   "record_count": 8,
-  "schema_version": "1.0",
-  "source_commit": "cd9357b7e904780e7c554968d14150b14ee2c7dc",
+  "schema_version": "2.0",
+  "source_commit": "b2e84a1522532e40c3ee865254eb2fe4b624c5cd",
   "statistics": {
     "by_split": {
-      "test_in_distribution": 2,
-      "train": 6
+      "base_train": 6,
+      "validation": 2
     },
     "by_validity": {
       "False": 4,
@@ -30,11 +30,16 @@
     "generation_stats": {
       "accepted_invalid": 4,
       "accepted_valid": 4,
-      "attempts": 13,
-      "rejected_depth": 8,
+      "attempts": 7,
+      "rejected_depth": 3,
       "rejected_duplicate_corruption": 0,
       "rejected_duplicate_valid": 0,
-      "rejected_no_corruption": 1
-    }
+      "rejected_no_corruption": 0
+    },
+    "pairs_by_split": {
+      "base_train": 3,
+      "validation": 1
+    },
+    "stratum_quotas_passed": true
   }
 }

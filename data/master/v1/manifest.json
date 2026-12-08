@@ -1,0 +1,55 @@
+{
+  "files": {
+    "config.json": {
+      "bytes": 772,
+      "sha256": "e9c3a02d542102b1f7966a2dc0172abd9d94a6bee5a530ebacce268ed86fadc9"
+    },
+    "quality_report.json": {
+      "bytes": 16411,
+      "sha256": "5362fba3ac294cede59da7f7bffde31cd48fb7409437ba8476fecd7c9762bc42"
+    },
+    "records.jsonl": {
+      "bytes": 7495847,
+      "sha256": "91dfe5812b754aa298aecc95608008bcbf22b0e78acaa7d5ae2928b2a816141f"
+    }
+  },
+  "generated_at_utc": "2026-12-08T00:57:46.541385+00:00",
+  "pair_count": 520,
+  "record_count": 2600,
+  "schema_version": "2.0",
+  "source_commit": "b2e84a1522532e40c3ee865254eb2fe4b624c5cd",
+  "statistics": {
+    "by_split": {
+      "adaptation": 135,
+      "base_train": 615,
+      "test_depth_and_length_generalization": 640,
+      "test_depth_generalization": 400,
+      "test_in_distribution": 70,
+      "test_length_generalization": 640,
+      "validation": 100
+    },
+    "by_validity": {
+      "False": 2080,
+      "True": 520
+    },
+    "generation_stats": {
+      "accepted_invalid": 2080,
+      "accepted_valid": 520,
+      "attempts": 1136,
+      "rejected_depth": 563,
+      "rejected_duplicate_corruption": 12,
+      "rejected_duplicate_valid": 29,
+      "rejected_no_corruption": 24
+    },
+    "pairs_by_split": {
+      "adaptation": 27,
+      "base_train": 123,
+      "test_depth_and_length_generalization": 128,
+      "test_depth_generalization": 80,
+      "test_in_distribution": 14,
+      "test_length_generalization": 128,
+      "validation": 20
+    },
+    "stratum_quotas_passed": true
+  }
+}

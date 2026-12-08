@@ -1,15 +1,16 @@
 {
   "bracket_composition": {
     "records_by_composition": {
-      "(:2 ):2 [:1 ]:1": 2,
+      "(:1 ):1 [:1 ]:1": 2,
+      "(:1 ):1 [:3 ]:3": 2,
       "(:2 ):2 [:2 ]:2": 2,
-      "(:3 ):3 [:1 ]:1": 4
+      "(:3 ):3 [:1 ]:1": 2
     },
     "total_tokens": {
-      "(": 20,
-      ")": 20,
-      "[": 10,
-      "]": 10
+      "(": 14,
+      ")": 14,
+      "[": 14,
+      "]": 14
     }
   },
   "by_corruption_type": {
@@ -18,13 +19,12 @@
   },
   "by_first_error_index": {
     "1": 1,
-    "4": 1,
-    "5": 1,
-    "6": 1,
+    "3": 1,
+    "4": 2,
     "None": 4
   },
   "by_length": {
-    "6": 2,
+    "4": 2,
     "8": 6
   },
   "by_observed_depth": {
@@ -40,21 +40,57 @@
     "4": 2
   },
   "by_split": {
-    "test_in_distribution": 2,
-    "train": 6
+    "base_train": 6,
+    "validation": 2
   },
   "by_validity": {
     "False": 4,
     "True": 4
   },
+  "corruption_properties": {
+    "closing_order": {
+      "preserves_length": true,
+      "preserves_opening_subsequence": true,
+      "preserves_token_counts": true
+    },
+    "mismatched_close": {
+      "preserves_length": true,
+      "preserves_opening_subsequence": true,
+      "preserves_token_counts": false
+    },
+    "premature_close": {
+      "preserves_length": true,
+      "preserves_opening_subsequence": false,
+      "preserves_token_counts": true
+    },
+    "unclosed": {
+      "preserves_length": true,
+      "preserves_opening_subsequence": false,
+      "preserves_token_counts": false
+    }
+  },
+  "depth_length_matching": {
+    "4": {
+      "depth_generalization_pairs": 0,
+      "in_range_depth_pairs": 1,
+      "is_length_generalization": false,
+      "matched_depth_comparison_available": false
+    },
+    "8": {
+      "depth_generalization_pairs": 0,
+      "in_range_depth_pairs": 3,
+      "is_length_generalization": false,
+      "matched_depth_comparison_available": false
+    }
+  },
   "generation_stats": {
     "accepted_invalid": 4,
     "accepted_valid": 4,
-    "attempts": 13,
-    "rejected_depth": 8,
+    "attempts": 7,
+    "rejected_depth": 3,
     "rejected_duplicate_corruption": 0,
     "rejected_duplicate_valid": 0,
-    "rejected_no_corruption": 1
+    "rejected_no_corruption": 0
   },
   "integrity_audit": {
     "contradictory_labels": [],
@@ -65,5 +101,19 @@
     "passed": true
   },
   "pair_count": 4,
-  "record_count": 8
+  "pairs_by_split": {
+    "base_train": 3,
+    "validation": 1
+  },
+  "record_count": 8,
+  "stratum_quotas": {
+    "observed": {
+      "depth=1:length=4": 1,
+      "depth=2:length=8": 1,
+      "depth=3:length=8": 1,
+      "depth=4:length=8": 1
+    },
+    "passed": true,
+    "requested": {}
+  }
 }

@@ -3,23 +3,26 @@
     "closing_order"
   ],
   "include_eos": false,
-  "invalid_per_valid": 1,
+  "invalid_per_corruption": 1,
   "max_attempts": 100000,
   "max_depth": 4,
   "max_length": 8,
   "min_depth": 1,
   "min_length": 4,
-  "schema_version": "1.0",
+  "schema_version": "2.0",
   "seed": 167,
   "split": {
+    "adaptation_fraction": 0.15,
+    "base_train_fraction": 0.65,
     "depth_ood_max": 8,
     "depth_ood_min": 5,
     "length_ood_min": 18,
     "test_fraction": 0.1,
-    "train_fraction": 0.8,
     "train_max_depth": 4,
     "train_max_length": 16,
     "validation_fraction": 0.1
   },
-  "valid_count": 4
+  "stratum_quota_overrides": {},
+  "valid_count": 4,
+  "valid_per_stratum": null
 }
