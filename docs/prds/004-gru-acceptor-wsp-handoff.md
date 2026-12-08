@@ -2,8 +2,9 @@
 
 ## Status
 
-Implemented and verified at the interface level. Training and paid editing runs
-remain owned execution work, not missing infrastructure.
+Implemented and verified, then superseded as the primary target by PRD 005. The
+GRU remains a tested fallback; the checkpoint/editing contract now supports both
+GRU and LSTM targets.
 
 ## Purpose
 

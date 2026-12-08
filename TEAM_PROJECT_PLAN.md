@@ -8,7 +8,7 @@ model's weights, compared with ordinary fine-tuning.
 
 There are two different models in this project:
 
-- The **target model** is our small GRU acceptor, which performs the Dyck-2 task
+- The **target model** is our small LSTM acceptor, which performs the Dyck-2 task
   and whose weights we evaluate.
 - The **editing LLM** is the external API model that reads information about the
   target model and proposes weight changes.
@@ -22,10 +22,12 @@ depth, and checks for data leakage.
 
 ## Decision from the group meeting
 
-Our primary target is a **one-layer GRU trained as a binary acceptor**. It uses
-a 32-dimensional embedding, hidden size 64, and a binary head, for exactly
-19,105 trainable parameters. This is now the shared model for the baseline,
-fine-tuning, and weight-editing conditions.
+Our primary target is a **one-layer LSTM trained as a binary acceptor**. An LSTM
+is a type of RNN. It uses a 14-dimensional embedding, hidden size 16, and a
+binary head, for exactly 2,163 trainable parameters. Its size is inspired by
+[Hewitt et al. (2020)](https://aclanthology.org/2020.emnlp-main.156/). This is
+the shared model for the baseline, fine-tuning, and weight-editing conditions;
+the implemented GRU is retained as a fallback.
 
 The remaining group decisions are the training hyperparameters, editing
 provider/model, editing-attempt budget, and edit-scope limits. The alternatives
@@ -55,14 +57,15 @@ There are two separate choices. Either architecture can perform either task.
 
 The estimates below assume a seven-token model vocabulary (four brackets plus
 padding, beginning, and end tokens) and a maximum modeled length of 64. Parameter
-counts are approximate but follow the standard PyTorch [GRU parameter
-shapes](https://docs.pytorch.org/docs/stable/generated/torch.nn.GRU.html) and
+counts are approximate but follow the standard PyTorch [recurrent-layer
+definitions](https://docs.pytorch.org/docs/stable/generated/torch.nn.LSTM.html) and
 [Transformer encoder
 layer](https://docs.pytorch.org/docs/main/generated/torch.nn.modules.transformer.TransformerEncoderLayer.html).
 
 | Option | Concrete configuration | Approx. parameters | Relative implementation complexity |
 | --- | --- | ---: | --- |
-| **Recommended RNN acceptor** | 32-d embedding, one unidirectional GRU layer with hidden size 64, binary head | 19k | Low |
+| **Primary paper-inspired LSTM acceptor** | 14-d embedding, one unidirectional LSTM layer with hidden size 16, binary head | 2.2k | Low |
+| GRU acceptor fallback | 32-d embedding, one unidirectional GRU layer with hidden size 64, binary head | 19k | Low |
 | RNN next-token predictor | 64-d embedding, one unidirectional GRU layer with hidden size 128, seven-token head | 76k | Low-medium |
 | **Recommended Transformer acceptor** | two encoder layers, width 64, four heads, feed-forward width 128, classification token | 72k | Medium |
 | Transformer next-token predictor | two causal layers, width 64, four heads, feed-forward width 256, seven-token head | 105k | Medium-high |
@@ -79,12 +82,11 @@ The complexity difference is not mainly writing the layer constructor:
 - A Transformer next-token model also needs a correct causal mask and
   sequence-probability calculation for minimal-pair comparisons.
 
-**Suggested RNN:** use a one-layer GRU rather than a vanilla RNN or LSTM. It is
-more robust than a vanilla recurrent layer while using fewer gates and weights
-than an LSTM. Keep it unidirectional for a cleaner comparison and so the same
-core can support next-token prediction. If matching a prior linear-RNN paper is
-important, add that model later as a small secondary baseline rather than making
-it the only target.
+**Chosen RNN:** use the one-layer LSTM acceptor above. The paper's hidden-size
+rule gives 16 units for two bracket types and maximum evaluated depth eight.
+This adapts the paper's generator to acceptance, so the paper should describe it
+as inspiration rather than a replication. Use the GRU only if the Track 2 pilot
+shows that the smaller LSTM cannot learn the base task.
 
 **Suggested Transformer:** use a small model built from two
 `TransformerEncoderLayer` blocks. For the acceptor, prepend a classification
@@ -100,6 +102,7 @@ formatting takes roughly 5-10 editing-LLM tokens, the weight payload alone is:
 
 | Target size | Float32 weight file | Very rough raw-text payload |
 | ---: | ---: | ---: |
+| 2.2k parameters | about 9 KB | about 0.01-0.02 million tokens |
 | 19k parameters | about 75 KB | about 0.10-0.19 million tokens |
 | 72k-76k parameters | about 0.28-0.30 MB | about 0.36-0.76 million tokens |
 | 105k parameters | about 0.41 MB | about 0.52-1.05 million tokens |
@@ -112,11 +115,9 @@ context burden changes. The original [weight-space programming
 experiments](https://weightspaceprogramming.tech/research/sparks-weight-space-programming/)
 also varied tool and execution access, so our paper must state our exact setup.
 
-**Overall suggestion:** use the 19k-parameter GRU acceptor as the primary target
-unless the group strongly prefers the language-modeling question. It is the
-fastest to implement, easiest to expose completely to the editing LLM, and least
-likely to turn context size into the main experimental result. If the project
-needs a Transformer, use the 72k-parameter acceptor and avoid the 540k option.
+**Current choice:** use the 2.2k-parameter LSTM acceptor as the primary target.
+It is backed by relevant Dyck-language work and is the easiest option to expose
+completely to the editing LLM. The 19k GRU is the tested fallback.
 
 ### Rough compute estimate on an M5 MacBook Air
 
@@ -129,6 +130,7 @@ specifications](https://support.apple.com/en-us/126320).
 
 | Primary design | One base-training run | Full three-seed local experiment* |
 | --- | ---: | ---: |
+| 2.2k-parameter LSTM acceptor | under about 1-5 minutes | about 10-30 minutes |
 | 19k-parameter GRU acceptor | about 1-5 minutes | about 15-45 minutes |
 | 76k-parameter GRU next-token predictor | about 3-10 minutes | about 30-90 minutes |
 | 72k-parameter Transformer acceptor | about 5-20 minutes | about 45 minutes-2 hours |
@@ -159,7 +161,8 @@ or next-token predictor as a stretch comparison. We should decide together based
 on scientific value, implementation time, and whether the target model's weights fit
 comfortably into the editing workflow.
 
-Decision recorded: our primary target is a **GRU trained as a binary acceptor**.
+Decision recorded: our primary target is a **paper-inspired LSTM trained as a
+binary acceptor**. The GRU remains the fallback.
 
 ## Proposed four-person work split
 
@@ -197,13 +200,15 @@ subsection and summary table are ready to paste into the paper.
 
 **Already done:** the shared token IDs, data boundaries, architecture-size
 options, parameter estimates, and M5 Air runtime estimates are documented. The
-exact 19,105-parameter GRU acceptor, batch interface, checkpoint contract, and
-training-owner handoff are implemented. No target model has been trained yet.
+exact 2,163-parameter LSTM acceptor, GRU fallback, batch interface, checkpoint
+contract, and training-owner handoff are implemented. No target model has been
+trained for the final experiment yet. A seed-167 smoke pilot reached 99.4%
+validation balanced accuracy, showing that the small LSTM can learn the task.
 
-**Starts with:** `MODEL_HANDOFF.md`, the shared GRU implementation, and the
+**Starts with:** `MODEL_HANDOFF.md`, the shared LSTM implementation, and the
 frozen dataset from Track 1.
 
-- Use the shared GRU architecture, acceptor adapter, batching, padding, and
+- Use the shared LSTM architecture, acceptor adapter, batching, padding, and
   checkpoint loader; add the training loss and optimizer loop around them.
 - Keep the model small enough for its weights to fit in the editing workflow.
   Record layer sizes and the exact parameter count.
@@ -228,7 +233,7 @@ documented command and are ready for the same held-out comparison.
 ### 3. Weight-space programming
 
 **Already done:** the adaptation split, held-out access rules, run-log template,
-exact GRU/checkpoint contract, deterministic full-weight export, versioned
+exact LSTM/checkpoint contract, deterministic full-weight export, versioned
 editing prompt, sparse-edit schema, safety validation, edit application, and
 change report are implemented. Paid editing calls and trained-checkpoint runs
 have not happened yet.

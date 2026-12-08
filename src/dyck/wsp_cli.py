@@ -9,7 +9,7 @@ from .weight_editing import apply_sparse_edit, export_weight_snapshot, load_chec
 
 
 def build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(description="Inspect, export, or edit a GRU checkpoint")
+    parser = argparse.ArgumentParser(description="Inspect, export, or edit an acceptor checkpoint")
     subparsers = parser.add_subparsers(dest="command", required=True)
 
     inspect_parser = subparsers.add_parser("inspect", help="validate a checkpoint")

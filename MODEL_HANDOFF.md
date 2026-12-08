@@ -1,8 +1,12 @@
-# GRU model handoff
+# LSTM model handoff
 
-We agreed to use a binary RNN acceptor. The shared model is now fixed: a
-32-dimensional embedding, one unidirectional GRU layer with hidden size 64, and
-a binary classifier head. It has **19,105 trainable parameters**.
+We agreed to use a binary RNN acceptor. Our primary RNN is an LSTM inspired by
+[Hewitt et al. (2020)](https://aclanthology.org/2020.emnlp-main.156/): a
+14-dimensional embedding, one unidirectional LSTM layer with hidden size 16,
+and a binary classifier head. It has **2,163 trainable parameters**.
+
+The paper used an LSTM to predict the next token. We retain our whole-string
+acceptor task, so this is a paper-inspired adaptation rather than a replication.
 
 ## What the training owner does
 
@@ -13,7 +17,7 @@ python3 -m pip install -e '.[model]'
 ```
 
 Use `load_acceptor_examples(...)` to load `base_train`, batch with
-`collate_acceptor_batch(...)`, and train `GRUAcceptor()` with
+`collate_acceptor_batch(...)`, and train `LSTMAcceptor()` with
 `BCEWithLogitsLoss`. The model returns one raw logit per string; do not add a
 sigmoid inside the model.
 
@@ -21,7 +25,7 @@ sigmoid inside the model.
 from pathlib import Path
 
 from dyck.acceptor import load_acceptor_examples
-from dyck.gru_acceptor import GRUAcceptor
+from dyck.lstm_acceptor import LSTMAcceptor
 from dyck.weight_editing import save_checkpoint
 
 examples = load_acceptor_examples(
@@ -29,11 +33,11 @@ examples = load_acceptor_examples(
     split="base_train",
     stage="initial_training",
 )
-model = GRUAcceptor()
+model = LSTMAcceptor()
 
 # Train model, then save it through the shared contract.
 manifest = save_checkpoint(
-    Path("artifacts/checkpoints/gru_seed167_baseline.pt"),
+    Path("artifacts/checkpoints/lstm_seed167_baseline.pt"),
     model,
     {"condition": "baseline", "seed": 167},
 )
@@ -42,6 +46,19 @@ manifest = save_checkpoint(
 The training owner chooses and records the optimizer, learning rate, epochs,
 batch size, early stopping, and seeds. Please do not change the model dimensions
 or checkpoint format without checking with the group.
+
+The master data contains four invalid examples per valid example. Training must
+account for that 1:4 class ratio, for example with `pos_weight=4` in
+`BCEWithLogitsLoss`, and should report balanced accuracy rather than accuracy
+alone. A non-final smoke pilot is available:
+
+```bash
+PYTHONPATH=src python3 scripts/lstm_smoke_pilot.py
+```
+
+With seed 167 and the default settings, it reached 100% training balanced
+accuracy and 99.4% validation balanced accuracy. This only verifies that the
+small model can learn; it is not the final baseline or a held-out result.
 
 ## What comes back to the WSP owner
 
@@ -57,11 +74,13 @@ checkpoint hash. Track 3 will verify that hash, export its weights, run the
 editing protocol, and write the edited model to a new checkpoint.
 
 ```bash
-dyck-wsp inspect artifacts/checkpoints/gru_seed167_baseline.pt
-dyck-wsp export artifacts/checkpoints/gru_seed167_baseline.pt artifacts/wsp/weights.json
-dyck-wsp apply artifacts/checkpoints/gru_seed167_baseline.pt \
-  artifacts/wsp/edit.json artifacts/checkpoints/gru_seed167_edited.pt
+dyck-wsp inspect artifacts/checkpoints/lstm_seed167_baseline.pt
+dyck-wsp export artifacts/checkpoints/lstm_seed167_baseline.pt artifacts/wsp/weights.json
+dyck-wsp apply artifacts/checkpoints/lstm_seed167_baseline.pt \
+  artifacts/wsp/edit.json artifacts/checkpoints/lstm_seed167_edited.pt
 ```
 
-The full interface and responsibility boundary are in
+The current target decision is in
+[PRD 005](docs/prds/005-paper-inspired-lstm-acceptor.md). The shared checkpoint
+and editing interface originated in
 [PRD 004](docs/prds/004-gru-acceptor-wsp-handoff.md).

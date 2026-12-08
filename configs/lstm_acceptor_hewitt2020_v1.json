@@ -1,0 +1,13 @@
+{
+  "architecture": "lstm_acceptor_hewitt2020_v1",
+  "bidirectional": false,
+  "bracket_types": 2,
+  "embedding_dim": 14,
+  "hidden_dim": 16,
+  "inspiration": "Hewitt et al. 2020, EMNLP 2020, ACL 2020.emnlp-main.156",
+  "maximum_evaluated_depth": 8,
+  "num_layers": 1,
+  "objective": "binary_acceptor",
+  "padding_id": 0,
+  "vocab_size": 7
+}

@@ -1,9 +1,9 @@
 # Dyck Weight-Space Programming
 
 This repository compares conventional training with LLM-driven weight editing
-on Dyck languages. The chosen primary target is a binary GRU acceptor: a
-32-dimensional embedding, one unidirectional GRU layer with hidden size 64, and
-a binary head (19,105 trainable parameters).
+on Dyck languages. The chosen primary target is a paper-inspired binary LSTM
+acceptor: a 14-dimensional embedding, one unidirectional LSTM layer with hidden
+size 16, and a binary head (2,163 trainable parameters).
 
 The language and dataset layers remain framework-independent. PyTorch is an
 optional dependency used only for the agreed target model and weight-editing
@@ -28,6 +28,7 @@ The implementation follows:
 - [PRD 002](docs/prds/002-dataset-generation.md)
 - [PRD 003](docs/prds/003-predecision-experiment-foundation.md)
 - [PRD 004](docs/prds/004-gru-acceptor-wsp-handoff.md)
+- [PRD 005](docs/prds/005-paper-inspired-lstm-acceptor.md)
 
 The short instructions for the training owner are in
 [MODEL_HANDOFF.md](MODEL_HANDOFF.md).
@@ -97,16 +98,17 @@ The output directory contains:
 The frozen records are converted to binary acceptor examples by
 `dyck.acceptor` without modifying their pair or split assignments.
 
-## Use the agreed GRU acceptor
+## Use the agreed LSTM acceptor
 
 ```bash
 python3 -m pip install -e '.[model]'
 ```
 
-`dyck.gru_acceptor.GRUAcceptor` is the one shared implementation for baseline,
-fine-tuned, and weight-edited conditions. `dyck.weight_editing` saves verified
-checkpoints, exports deterministic weight snapshots, and safely applies sparse
-edits tied to the exact source-checkpoint checksum.
+`dyck.lstm_acceptor.LSTMAcceptor` is the shared primary implementation for
+baseline, fine-tuned, and weight-edited conditions. Its size follows the memory
+rule in [Hewitt et al. (2020)](https://aclanthology.org/2020.emnlp-main.156/),
+adapted from next-token generation to whole-string acceptance. The earlier GRU
+remains available as a fallback. `dyck.weight_editing` supports both models.
 
 ## Reproduce the frozen master dataset
 

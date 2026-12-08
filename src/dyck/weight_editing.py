@@ -8,19 +8,44 @@ from pathlib import Path
 from typing import Dict, Optional, Sequence, Tuple
 
 import torch
+from torch import nn
 
 from .gru_acceptor import (
-    MODEL_ARCHITECTURE,
+    MODEL_ARCHITECTURE as GRU_ARCHITECTURE,
     MODEL_FORMAT_VERSION,
     GRUAcceptor,
     GRUAcceptorConfig,
-    model_contract,
-    trainable_parameter_count,
+)
+from .lstm_acceptor import (
+    MODEL_ARCHITECTURE as LSTM_ARCHITECTURE,
+    LSTMAcceptor,
+    LSTMAcceptorConfig,
 )
 
 
 EDIT_FORMAT_VERSION = "sparse-weight-edit-v1"
 WEIGHT_SNAPSHOT_VERSION = "weight-snapshot-v1"
+
+MODEL_REGISTRY = {
+    GRU_ARCHITECTURE: (GRUAcceptorConfig, GRUAcceptor),
+    LSTM_ARCHITECTURE: (LSTMAcceptorConfig, LSTMAcceptor),
+}
+
+
+def trainable_parameter_count(model: nn.Module) -> int:
+    return sum(parameter.numel() for parameter in model.parameters() if parameter.requires_grad)
+
+
+def model_contract(model: nn.Module) -> dict:
+    return {
+        "architecture": model.config.architecture,
+        "config": asdict(model.config),
+        "format_version": MODEL_FORMAT_VERSION,
+        "parameter_count": trainable_parameter_count(model),
+        "state_shapes": {
+            name: list(tensor.shape) for name, tensor in model.state_dict().items()
+        },
+    }
 
 
 def sha256_file(path: Path) -> str:
@@ -62,15 +87,18 @@ def _write_checkpoint_manifest(path: Path, payload: dict) -> dict:
     return manifest
 
 
-def save_checkpoint(path: Path, model: GRUAcceptor, metadata: Optional[dict] = None) -> dict:
+def save_checkpoint(path: Path, model: nn.Module, metadata: Optional[dict] = None) -> dict:
     """Save the shared checkpoint plus a human-readable integrity manifest."""
 
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
+    architecture = getattr(getattr(model, "config", None), "architecture", None)
+    if architecture not in MODEL_REGISTRY:
+        raise ValueError("unsupported acceptor architecture: {!r}".format(architecture))
     state_dict = {name: tensor.detach().cpu() for name, tensor in model.state_dict().items()}
     _validate_state_dict(state_dict)
     payload = {
-        "architecture": MODEL_ARCHITECTURE,
+        "architecture": architecture,
         "config": asdict(model.config),
         "format_version": MODEL_FORMAT_VERSION,
         "metadata": dict(metadata or {}),
@@ -80,7 +108,7 @@ def save_checkpoint(path: Path, model: GRUAcceptor, metadata: Optional[dict] = N
     return _write_checkpoint_manifest(path, payload)
 
 
-def load_checkpoint(path: Path) -> Tuple[GRUAcceptor, dict]:
+def load_checkpoint(path: Path) -> Tuple[nn.Module, dict]:
     """Load only the agreed format and reject malformed or non-finite weights."""
 
     payload = torch.load(Path(path), map_location="cpu", weights_only=True)
@@ -88,14 +116,16 @@ def load_checkpoint(path: Path) -> Tuple[GRUAcceptor, dict]:
         raise TypeError("checkpoint must contain a dictionary")
     if payload.get("format_version") != MODEL_FORMAT_VERSION:
         raise ValueError("unsupported checkpoint format")
-    if payload.get("architecture") != MODEL_ARCHITECTURE:
-        raise ValueError("checkpoint architecture does not match the GRU contract")
-    config = GRUAcceptorConfig.from_dict(payload.get("config", {}))
+    architecture = payload.get("architecture")
+    if architecture not in MODEL_REGISTRY:
+        raise ValueError("unsupported checkpoint architecture: {!r}".format(architecture))
+    config_type, model_type = MODEL_REGISTRY[architecture]
+    config = config_type.from_dict(payload.get("config", {}))
     state_dict = payload.get("state_dict")
     if not isinstance(state_dict, dict):
         raise TypeError("checkpoint state_dict is missing")
     _validate_state_dict(state_dict)
-    model = GRUAcceptor(config)
+    model = model_type(config)
     expected = model.state_dict()
     if set(state_dict) != set(expected):
         raise ValueError("checkpoint parameter names do not match the model contract")
@@ -112,7 +142,7 @@ def export_weight_snapshot(checkpoint_path: Path, output_path: Path) -> dict:
     model, metadata = load_checkpoint(checkpoint_path)
     source_sha256 = sha256_file(checkpoint_path)
     snapshot = {
-        "architecture": MODEL_ARCHITECTURE,
+        "architecture": model.config.architecture,
         "checkpoint_metadata": metadata,
         "format_version": WEIGHT_SNAPSHOT_VERSION,
         "model_contract": model_contract(model),

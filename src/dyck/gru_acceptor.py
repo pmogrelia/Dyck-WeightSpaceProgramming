@@ -16,7 +16,7 @@ from torch.nn.utils.rnn import pack_padded_sequence
 from .acceptor import AcceptorExample
 
 
-MODEL_FORMAT_VERSION = "gru-acceptor-checkpoint-v1"
+MODEL_FORMAT_VERSION = "dyck-acceptor-checkpoint-v1"
 MODEL_ARCHITECTURE = "gru_acceptor_v1"
 
 
@@ -116,7 +116,7 @@ def trainable_parameter_count(model: nn.Module) -> int:
 
 def model_contract(model: GRUAcceptor) -> dict:
     return {
-        "architecture": MODEL_ARCHITECTURE,
+        "architecture": model.config.architecture,
         "config": asdict(model.config),
         "format_version": MODEL_FORMAT_VERSION,
         "parameter_count": trainable_parameter_count(model),
