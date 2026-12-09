@@ -22,8 +22,9 @@ depth, and checks for data leakage.
 
 ## Decision from the group meeting
 
-Our primary target is a **one-layer LSTM trained as a binary acceptor**. An LSTM
-is a type of RNN. It uses a 14-dimensional embedding, hidden size 16, and a
+The team agreed to use a **binary acceptor with a recurrent neural network
+(RNN)** for Dyck-2. The shared implementation is a one-layer LSTM with a
+14-dimensional embedding, hidden size 16, and a
 binary head, for exactly 2,163 trainable parameters. Its size is inspired by
 [Hewitt et al. (2020)](https://aclanthology.org/2020.emnlp-main.156/). This is
 the shared model for the baseline, fine-tuning, and weight-editing conditions;
@@ -39,19 +40,19 @@ There are two separate choices. Either architecture can perform either task.
 
 ### Task
 
-| Acceptor / classifier | Next-token predictor |
-| --- | --- |
-| Predict whether a whole string is valid. | Predict the next bracket from each prefix. |
-| Simpler experiment and direct minimal-pair evaluation. | Closer to standard language modeling. |
-| Lower-risk primary task. | Richer training signal but more complex analysis. |
+| Acceptor / classifier                                  | Next-token predictor                              |
+| ------------------------------------------------------ | ------------------------------------------------- |
+| Predict whether a whole string is valid.               | Predict the next bracket from each prefix.        |
+| Simpler experiment and direct minimal-pair evaluation. | Closer to standard language modeling.             |
+| Lower-risk primary task.                               | Richer training signal but more complex analysis. |
 
 ### Architecture
 
-| RNN / GRU / LSTM | Small Transformer |
-| --- | --- |
-| Fewer parameters and easier weight export/editing. | Closer to modern sequence models. |
-| Natural sequential bias and relevant prior Dyck work. | Matches our original project brief. |
-| More feasible for repeated editing runs. | Likely requires more API context and budget. |
+| RNN / GRU / LSTM                                      | Small Transformer                            |
+| ----------------------------------------------------- | -------------------------------------------- |
+| Fewer parameters and easier weight export/editing.    | Closer to modern sequence models.            |
+| Natural sequential bias and relevant prior Dyck work. | Matches our original project brief.          |
+| More feasible for repeated editing runs.              | Likely requires more API context and budget. |
 
 ### Architecture-size assumptions and recommendations
 
@@ -62,14 +63,14 @@ definitions](https://docs.pytorch.org/docs/stable/generated/torch.nn.LSTM.html) 
 [Transformer encoder
 layer](https://docs.pytorch.org/docs/main/generated/torch.nn.modules.transformer.TransformerEncoderLayer.html).
 
-| Option | Concrete configuration | Approx. parameters | Relative implementation complexity |
-| --- | --- | ---: | --- |
-| **Primary paper-inspired LSTM acceptor** | 14-d embedding, one unidirectional LSTM layer with hidden size 16, binary head | 2.2k | Low |
-| GRU acceptor fallback | 32-d embedding, one unidirectional GRU layer with hidden size 64, binary head | 19k | Low |
-| RNN next-token predictor | 64-d embedding, one unidirectional GRU layer with hidden size 128, seven-token head | 76k | Low-medium |
-| **Recommended Transformer acceptor** | two encoder layers, width 64, four heads, feed-forward width 128, classification token | 72k | Medium |
-| Transformer next-token predictor | two causal layers, width 64, four heads, feed-forward width 256, seven-token head | 105k | Medium-high |
-| Transformer size to avoid initially | four layers, width 128, four heads, feed-forward width 256 | 540k | High for this project |
+| Option                                   | Concrete configuration                                                                 | Approx. parameters | Relative implementation complexity |
+| ---------------------------------------- | -------------------------------------------------------------------------------------- | -----------------: | ---------------------------------- |
+| **Primary paper-inspired LSTM acceptor** | 14-d embedding, one unidirectional LSTM layer with hidden size 16, binary head         |               2.2k | Low                                |
+| GRU acceptor fallback                    | 32-d embedding, one unidirectional GRU layer with hidden size 64, binary head          |                19k | Low                                |
+| RNN next-token predictor                 | 64-d embedding, one unidirectional GRU layer with hidden size 128, seven-token head    |                76k | Low-medium                         |
+| **Recommended Transformer acceptor**     | two encoder layers, width 64, four heads, feed-forward width 128, classification token |                72k | Medium                             |
+| Transformer next-token predictor         | two causal layers, width 64, four heads, feed-forward width 256, seven-token head      |               105k | Medium-high                        |
+| Transformer size to avoid initially      | four layers, width 128, four heads, feed-forward width 256                             |               540k | High for this project              |
 
 The complexity difference is not mainly writing the layer constructor:
 
@@ -100,13 +101,13 @@ which is unnecessarily large here.
 The binary float files are small, but decimal text is not. If each scalar plus
 formatting takes roughly 5-10 editing-LLM tokens, the weight payload alone is:
 
-| Target size | Float32 weight file | Very rough raw-text payload |
-| ---: | ---: | ---: |
-| 2.2k parameters | about 9 KB | about 0.01-0.02 million tokens |
-| 19k parameters | about 75 KB | about 0.10-0.19 million tokens |
-| 72k-76k parameters | about 0.28-0.30 MB | about 0.36-0.76 million tokens |
-| 105k parameters | about 0.41 MB | about 0.52-1.05 million tokens |
-| 540k parameters | about 2.1 MB | about 2.7-5.4 million tokens |
+|        Target size | Float32 weight file |    Very rough raw-text payload |
+| -----------------: | ------------------: | -----------------------------: |
+|    2.2k parameters |          about 9 KB | about 0.01-0.02 million tokens |
+|     19k parameters |         about 75 KB | about 0.10-0.19 million tokens |
+| 72k-76k parameters |  about 0.28-0.30 MB | about 0.36-0.76 million tokens |
+|    105k parameters |       about 0.41 MB | about 0.52-1.05 million tokens |
+|    540k parameters |        about 2.1 MB |   about 2.7-5.4 million tokens |
 
 These token estimates are deliberately rough and depend heavily on precision
 and serialization format. They assume weights are pasted as text. If the editing
@@ -128,13 +129,13 @@ sequence lengths under about 32 tokens, and target models no larger than roughly
 and memory configurations vary by model. See the [M5 MacBook Air technical
 specifications](https://support.apple.com/en-us/126320).
 
-| Primary design | One base-training run | Full three-seed local experiment* |
-| --- | ---: | ---: |
-| 2.2k-parameter LSTM acceptor | under about 1-5 minutes | about 10-30 minutes |
-| 19k-parameter GRU acceptor | about 1-5 minutes | about 15-45 minutes |
-| 76k-parameter GRU next-token predictor | about 3-10 minutes | about 30-90 minutes |
-| 72k-parameter Transformer acceptor | about 5-20 minutes | about 45 minutes-2 hours |
-| 105k-parameter Transformer next-token predictor | about 15-45 minutes | about 2-5 hours |
+| Primary design                                  |   One base-training run | Full three-seed local experiment\* |
+| ----------------------------------------------- | ----------------------: | ---------------------------------: |
+| 2.2k-parameter LSTM acceptor                    | under about 1-5 minutes |                about 10-30 minutes |
+| 19k-parameter GRU acceptor                      |       about 1-5 minutes |                about 15-45 minutes |
+| 76k-parameter GRU next-token predictor          |      about 3-10 minutes |                about 30-90 minutes |
+| 72k-parameter Transformer acceptor              |      about 5-20 minutes |           about 45 minutes-2 hours |
+| 105k-parameter Transformer next-token predictor |     about 15-45 minutes |                    about 2-5 hours |
 
 \*The full estimate includes base training, conventional fine-tuning, and local
 evaluation across three seeds. It does not include editing-LLM API calls.
@@ -155,14 +156,6 @@ Other expected timings:
 
 The model owner should time one short pilot run on the actual laptop, multiply
 by the planned epochs/seeds, and replace these estimates before final scheduling.
-
-A practical low-risk choice is a small recurrent acceptor, with a Transformer
-or next-token predictor as a stretch comparison. We should decide together based
-on scientific value, implementation time, and whether the target model's weights fit
-comfortably into the editing workflow.
-
-Decision recorded: our primary target is a **paper-inspired LSTM trained as a
-binary acceptor**. The GRU remains the fallback.
 
 ## Proposed four-person work split
 
@@ -308,12 +301,3 @@ Decision -> shared dataset + checkpoint
 
 A negative weight-editing result is still useful if the comparison is controlled
 and we can clearly report where it failed.
-
-## Call agenda
-
-1. Confirm the research question and minimum successful result.
-2. Choose acceptor versus next-token prediction.
-3. Choose the target architecture: recurrent model or Transformer.
-4. Check the target-model size against the editing LLM's context and budget.
-5. Adjust and assign the four work areas.
-6. Agree on shared interfaces and the next check-in.
