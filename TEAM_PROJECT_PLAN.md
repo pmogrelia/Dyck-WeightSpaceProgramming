@@ -175,15 +175,16 @@ generator, tests, and internal planning notes.
   base-training/adaptation/validation/test boundaries with the group.
 - Review the implemented binary-acceptor view and confirm it does not change
   master records, pair groups, or held-out assignments.
-- Inspect samples manually and confirm that invalid partners preserve length and
-  bracket counts while actually violating nesting order.
+- Inspect samples manually and confirm that all invalid partners preserve
+  length and violate the grammar. Check that closing-order and premature-close
+  variants also preserve per-token bracket counts.
 - Check the generated quality report for duplicates, pair leakage, class
   balance, and coverage across depth, length, and corruption type.
 - Give the target-model and analysis tracks the frozen dataset paths and schema.
 
 **Paper contribution:** explain Dyck-2, minimal-pair construction, data splits,
-depth/length controls, and leakage prevention. Produce a table with example and
-pair counts by split and depth.
+depth/length controls, and leakage prevention. The draft subsection, counts by
+split and depth, and handoff paths are in [data/README.md](data/README.md).
 
 **Done when:** everyone is using task-specific views derived from the same
 versioned master corpus, its integrity checks pass, and the data-methods
@@ -194,9 +195,11 @@ subsection and summary table are ready to paste into the paper.
 **Already done:** the shared token IDs, data boundaries, architecture-size
 options, parameter estimates, and M5 Air runtime estimates are documented. The
 exact 2,163-parameter LSTM acceptor, GRU fallback, batch interface, checkpoint
-contract, and training-owner handoff are implemented. No target model has been
-trained for the final experiment yet. A seed-167 smoke pilot reached 99.4%
-validation balanced accuracy, showing that the small LSTM can learn the task.
+contract, and training-owner handoff are implemented. The gradient-based
+fine-tuning command has been smoke-tested on the frozen adaptation split and
+is documented in [MODEL_HANDOFF.md](MODEL_HANDOFF.md). A seed-167 initial-training
+pilot reached 99.4% validation balanced accuracy. The final shared starting
+checkpoint still needs to be trained and saved.
 
 **Starts with:** `MODEL_HANDOFF.md`, the shared LSTM implementation, and the
 frozen dataset from Track 1.
@@ -213,8 +216,9 @@ frozen dataset from Track 1.
   performs above trivial baselines before adaptation.
 - Copy that exact checkpoint for both adaptation conditions. Do not separately
   initialize the fine-tuned and weight-edited models.
-- Run conventional fine-tuning and save its checkpoint, learning curves, and
-  training log. Repeat across agreed seeds if time permits.
+- Run the documented fine-tuning command on the shared starting checkpoint.
+  Use its saved checkpoint and per-epoch loss log for the comparison and
+  training figure. Repeat across agreed seeds if time permits.
 
 **Paper contribution:** describe the architecture, objective, parameter count,
 initial training, optimizer, fine-tuning procedure, hyperparameters, seeds, and

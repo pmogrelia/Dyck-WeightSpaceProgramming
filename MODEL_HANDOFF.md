@@ -60,6 +60,23 @@ With seed 167 and the default settings, it reached 100% training balanced
 accuracy and 99.4% validation balanced accuracy. This only verifies that the
 small model can learn; it is not the final baseline or a held-out result.
 
+## Run the gradient-based adaptation baseline
+
+After training and saving the shared starting LSTM, fine-tune it with Adam on
+the frozen adaptation split. This example uses five epochs and a learning rate
+of 0.001. Use the team's agreed settings for final runs.
+
+```bash
+PYTHONPATH=src python3 scripts/lstm_fine_tune.py \
+  artifacts/checkpoints/lstm_seed167_baseline.pt \
+  artifacts/fine_tuning/seed167 \
+  --seed 167 --epochs 5 --learning-rate 0.001
+```
+
+The new run directory contains `fine_tuned.pt`, its checkpoint manifest, and
+`training_log.json` with per-epoch loss, settings, and source checkpoint,
+output checkpoint, and dataset manifest hashes.
+
 ## What comes back to the WSP owner
 
 For each seed, send:
