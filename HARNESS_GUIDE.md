@@ -1,4 +1,8 @@
-# Weight-Editing Harness Guide
+# Weight-Repair Harness Guide
+
+This guide covers checkpoint repair only. The independent one-shot protocol
+that generates every weight without a source checkpoint is documented in
+[SCRATCH_HARNESS_GUIDE.md](SCRATCH_HARNESS_GUIDE.md).
 
 Track 3 has two implemented conditions. Both start from the same trained LSTM
 checkpoint, expose only the frozen `adaptation` split, validate all proposed

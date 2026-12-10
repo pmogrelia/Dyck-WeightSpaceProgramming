@@ -24,7 +24,13 @@ DEFAULT_THRESHOLD = 0.5
 
 LOW_COUNT_PAIR_GROUPS = 10
 
-MODEL_CONDITIONS = ("baseline", "fine_tuned", "wsp_one_shot", "wsp_tool_assisted")
+MODEL_CONDITIONS = (
+    "baseline",
+    "fine_tuned",
+    "wsp_one_shot",
+    "wsp_one_shot_scratch",
+    "wsp_tool_assisted",
+)
 REFERENCE_BASELINES = ("majority", "random", "shallow_rule", "oracle")
 CORRUPTION_FAMILIES = ("closing_order", "mismatched_close", "premature_close", "unclosed")
 FAMILIES = ("valid",) + CORRUPTION_FAMILIES
@@ -32,10 +38,12 @@ FAMILIES = ("valid",) + CORRUPTION_FAMILIES
 
 WSP_HARNESS_CONDITION = {
     "wsp_one_shot": "one_shot_wsp",
+    "wsp_one_shot_scratch": "one_shot_scratch_wsp",
     "wsp_tool_assisted": "tool_assisted_wsp",
 }
 WSP_EDIT_REPORT_FILES = {
     "wsp_one_shot": "edit_report.json",
+    "wsp_one_shot_scratch": "generation_report.json",
     "wsp_tool_assisted": "final_edit_report.json",
 }
 
@@ -344,10 +352,15 @@ def resolve_model_condition(
         resolved["source_checkpoint_sha256"] = None
         return resolved
 
-    if baseline_checkpoint is None:
+    if condition == "wsp_one_shot_scratch":
+        if baseline_checkpoint is not None:
+            raise ValueError("wsp_one_shot_scratch must not receive --baseline-checkpoint")
+        resolved["source_checkpoint_sha256"] = None
+    elif baseline_checkpoint is None:
         raise ValueError("{} requires --baseline-checkpoint".format(condition))
-    baseline_hash = sha256_file(baseline_checkpoint)
-    resolved["source_checkpoint_sha256"] = baseline_hash
+    else:
+        baseline_hash = sha256_file(baseline_checkpoint)
+        resolved["source_checkpoint_sha256"] = baseline_hash
 
     if condition == "fine_tuned":
         if checkpoint is None or wsp_run_dir is not None:
@@ -390,24 +403,36 @@ def resolve_model_condition(
                     "editing_provider", "editing_model"):
             if record.get(key) is not None:
                 wsp[key] = record[key]
-        if record.get("source_checkpoint_id") not in (None, baseline_hash):
+        if condition != "wsp_one_shot_scratch" and record.get("source_checkpoint_id") not in (None, baseline_hash):
             raise ValueError("WSP run record names a different source checkpoint")
 
     if status.get("status") == "complete":
-        edited = run_dir / "edited_checkpoint.pt"
+        edited = run_dir / (
+            "generated_checkpoint.pt"
+            if condition == "wsp_one_shot_scratch"
+            else "edited_checkpoint.pt"
+        )
         _, metadata = load_checkpoint(edited)
-        if metadata.get("parent_checkpoint_sha256") != baseline_hash:
+        if condition == "wsp_one_shot_scratch":
+            if metadata.get("condition") != "weight_generated":
+                raise ValueError("scratch checkpoint lacks weight-generated provenance")
+            if metadata.get("source_checkpoint_sha256") is not None:
+                raise ValueError("scratch checkpoint unexpectedly names a source checkpoint")
+        elif metadata.get("parent_checkpoint_sha256") != baseline_hash:
             raise ValueError("edited checkpoint does not descend from the given baseline")
         report_path = run_dir / WSP_EDIT_REPORT_FILES[condition]
         if report_path.exists():
             report = _read_json(report_path)
             for key in ("changed_parameter_count", "changed_parameter_fraction",
-                        "max_absolute_delta", "mean_absolute_delta", "edit_sha256"):
+                        "generated_parameter_count", "max_absolute_value",
+                        "max_absolute_delta", "mean_absolute_delta", "edit_sha256",
+                        "program_sha256"):
                 if key in report:
                     wsp[key] = report[key]
         resolved["checkpoint"] = edited
     elif status.get("status") == "failed":
-        
+        if condition == "wsp_one_shot_scratch":
+            raise ValueError("failed scratch generation has no checkpoint to score")
         resolved["checkpoint"] = Path(baseline_checkpoint)
         resolved["edit_failed"] = True
     else:

@@ -15,6 +15,7 @@ analysis = ["numpy>=1.22", "matplotlib>=3.5"]
 [project.scripts]
 generate-dyck-dataset = "dyck.cli:main"
 dyck-wsp = "dyck.wsp_cli:main"
+dyck-wsp-scratch = "dyck.wsp_scratch_cli:main"
 
 [tool.setuptools]
 package-dir = {"" = "src"}

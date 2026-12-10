@@ -16,6 +16,7 @@ ALLOWED_SPLITS_BY_STAGE = {
     "initial_training": ("base_train",),
     "fine_tuning": ("adaptation",),
     "weight_editing": ("adaptation",),
+    "weight_generation": (),
     "model_selection": ("validation",),
     "final_evaluation": SEALED_TEST_SPLITS,
 }
@@ -63,13 +64,18 @@ class RunRecord:
     def validate(self) -> None:
         if not self.run_id or not self.timestamp_utc:
             raise ValueError("run_id and timestamp_utc are required")
-        if self.condition not in {"baseline", "fine_tuned", "weight_edited"}:
+        if self.condition not in {
+            "baseline",
+            "fine_tuned",
+            "weight_edited",
+            "weight_generated",
+        }:
             raise ValueError("unsupported condition: {}".format(self.condition))
         if not self.source_checkpoint_id or not self.output_checkpoint_id:
             raise ValueError("source and output checkpoint IDs are required")
         if len(self.dataset_manifest_sha256) != 64:
             raise ValueError("dataset_manifest_sha256 must be a 64-character checksum")
-        if not self.visible_splits:
+        if not self.visible_splits and self.stage != "weight_generation":
             raise ValueError("at least one visible split is required")
         known_splits = {
             split
@@ -91,6 +97,17 @@ class RunRecord:
             if not all(required):
                 raise ValueError(
                     "weight-edited runs require provider, model, prompt, and response"
+                )
+        if self.condition == "weight_generated":
+            required = (
+                self.editing_provider,
+                self.editing_model,
+                self.prompt_path,
+                self.response_path,
+            )
+            if not all(required):
+                raise ValueError(
+                    "weight-generated runs require provider, model, prompt, and response"
                 )
         if self.changed_parameter_fraction is not None and not (
             0.0 <= self.changed_parameter_fraction <= 1.0

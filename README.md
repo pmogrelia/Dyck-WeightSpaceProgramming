@@ -23,11 +23,15 @@ workflow.
 - JSONL datasets with reproducibility manifests and quality reports.
 - One-shot and bounded tool-assisted WSP harnesses with adaptation-only
   diagnostics, strict edit validation, resumable state, and provenance logs.
+- A separate one-shot from-scratch WSP harness that generates and validates
+  every LSTM parameter without loading a source checkpoint or data split.
 
 The short instructions for the training owner are in
 [MODEL_HANDOFF.md](MODEL_HANDOFF.md).
 The editing workflows are documented in
 [HARNESS_GUIDE.md](HARNESS_GUIDE.md).
+The from-scratch workflow is documented independently in
+[SCRATCH_HARNESS_GUIDE.md](SCRATCH_HARNESS_GUIDE.md).
 
 ## Grammar
 

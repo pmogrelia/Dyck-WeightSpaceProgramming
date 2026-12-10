@@ -88,7 +88,10 @@ def validate_runs(runs: Sequence[Run]) -> List[str]:
         if run.condition == "baseline"
     }
     for run in runs:
-        if run.provenance.get("kind") != "model" or run.condition == "baseline":
+        if (
+            run.provenance.get("kind") != "model"
+            or run.condition in {"baseline", "wsp_one_shot_scratch"}
+        ):
             continue
         expected = baselines.get(run.seed)
         if expected is not None and run.provenance.get("source_checkpoint_sha256") != expected:
@@ -331,7 +334,7 @@ def _wsp_summary(nested) -> Dict[str, Any]:
     """Section 5 edit-cost summary per WSP mode, failures included."""
 
     result = {}
-    for condition in ("wsp_one_shot", "wsp_tool_assisted"):
+    for condition in ("wsp_one_shot", "wsp_one_shot_scratch", "wsp_tool_assisted"):
         attempts = [run for runs in nested.get(condition, {}).values() for run in runs]
         if not attempts:
             continue
