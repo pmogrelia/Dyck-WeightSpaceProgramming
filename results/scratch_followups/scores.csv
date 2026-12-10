@@ -1,0 +1,13 @@
+condition,split,balanced_accuracy,valid_recall,invalid_recall,closing_order_accuracy,count
+Trained LSTM (seed 167),test_in_distribution,1.0,1.0,1.0,1.0,70
+Trained LSTM (seed 167),test_depth_generalization,0.815625,0.6625,0.96875,0.9,400
+Trained LSTM (seed 167),test_length_generalization,0.96875,0.953125,0.984375,0.9765625,640
+Trained LSTM (seed 167),test_depth_and_length_generalization,0.81347656,0.6875,0.93945312,0.8984375,640
+Grok scratch (seed 167),test_in_distribution,1.0,1.0,1.0,1.0,70
+Grok scratch (seed 167),test_depth_generalization,1.0,1.0,1.0,1.0,400
+Grok scratch (seed 167),test_length_generalization,1.0,1.0,1.0,1.0,640
+Grok scratch (seed 167),test_depth_and_length_generalization,0.99804688,1.0,0.99609375,0.9921875,640
+Astra scratch (seed 167),test_in_distribution,0.5,0.0,1.0,1.0,70
+Astra scratch (seed 167),test_depth_generalization,0.5,0.0,1.0,1.0,400
+Astra scratch (seed 167),test_length_generalization,0.5,0.0,1.0,1.0,640
+Astra scratch (seed 167),test_depth_and_length_generalization,0.5,0.0,1.0,1.0,640

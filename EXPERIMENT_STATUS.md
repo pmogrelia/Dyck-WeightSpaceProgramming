@@ -128,6 +128,23 @@ Last updated: December 10, 2026
   `artifacts/evaluation/test_grok47_scratch_seed167_comparison/` for the
   comparison with the trained seed-167 LSTM and its one-shot repair.
 
+### Sequential scratch follow-ups — Grok and GPT-6 Astra
+
+- Grok seed 168 streamed reasoning for about 26 minutes. The client closed
+  the stream after it exceeded the 20-minute scoring limit. There was no
+  complete weight program to score.
+- Grok seed 169 finished in about 17 minutes 17 seconds. Its program assigned
+  conflicting values to five recurrent weight positions and did not
+  materialize a checkpoint.
+- Astra seed 167 finished in about 2 minutes 28 seconds using the same
+  architecture and zero-default format. It produced a valid checkpoint
+  but predicted every test string invalid, for 50% balanced accuracy on
+  each split. Estimated cost was $0.21.
+- These were separate one-response attempts. The seed labels identify runs;
+  the editor prompts contained the same architecture and no seed-specific
+  checkpoint or data. No two requests were run concurrently.
+- [Published follow-up results and graph](results/scratch_followups/README.md)
+
 ## Remaining experiment work
 
 - Decide whether to run another independent one-shot repair attempt. Do not

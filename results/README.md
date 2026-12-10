@@ -5,6 +5,8 @@
 - [Grok from scratch vs. gradient training](grok47_scratch_seed167/README.md)
   shows the main result, explains the setup, and includes the generated weights
   and instructions for scoring them locally.
+- [Scratch follow-up results](scratch_followups/README.md) compares the scored
+  Grok and Astra models and records the outcome of each additional attempt.
 - [Grok and Astra repair](repair_comparison/README.md) compares completed
   seed-167 repairs with the original trained LSTM and shows which runs
   finished for seeds 168 and 169.

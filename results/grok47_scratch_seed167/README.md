@@ -21,6 +21,9 @@ timed out, returned an HTTP 500, or were interrupted. The successful attempt
 used a streamed response at low reasoning effort and took about 8 minutes
 35 seconds. [Attempt history](../../EXPERIMENT_STATUS.md)
 
+Two later Grok attempts produced no checkpoint. Astra produced a checkpoint
+that rejected every test string. [Scratch follow-up results](../scratch_followups/README.md)
+
 [Detailed tables](tables.md) · [Scores as CSV](main_table.csv) ·
 [Closing-order accuracy by depth](figure1_closing_order_by_depth.png) ·
 [Accuracy by error type](figure2_family_accuracy.png)
