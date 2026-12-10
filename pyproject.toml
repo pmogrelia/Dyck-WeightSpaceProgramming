@@ -10,6 +10,7 @@ requires-python = ">=3.9"
 
 [project.optional-dependencies]
 model = ["torch>=2.1"]
+analysis = ["numpy>=1.22", "matplotlib>=3.5"]
 
 [project.scripts]
 generate-dyck-dataset = "dyck.cli:main"
