@@ -33,6 +33,11 @@ The editing workflows are documented in
 The from-scratch workflow is documented independently in
 [SCRATCH_HARNESS_GUIDE.md](SCRATCH_HARNESS_GUIDE.md).
 
+## Results
+
+Start with the [results overview](results/README.md) for the trained-LSTM
+baseline, Grok's from-scratch model, and the Grok and Astra repair comparisons.
+
 ## Grammar
 
 Dyck-2 uses two matching bracket types: `()` and `[]`. A sequence is valid when

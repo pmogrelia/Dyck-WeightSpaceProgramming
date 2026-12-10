@@ -19,7 +19,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--seed", type=int, default=167)
     parser.add_argument(
         "--provider",
-        choices=("static", "openai-compatible", "xai-responses"),
+        choices=("static", "openai-compatible", "xai-responses", "xai-responses-stream"),
         required=True,
     )
     parser.add_argument("--model", default="static-response")
@@ -38,6 +38,8 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--max-total-output-tokens", type=int)
     parser.add_argument("--max-cost-usd", type=float)
     parser.add_argument("--max-runtime-seconds", type=float)
+    parser.add_argument("--zero-default", action="store_true",
+                        help="use the zero-default scratch program format")
     return parser
 
 
@@ -49,9 +51,8 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
             parser.error("--response-file is required for the static provider")
         client = StaticResponseClient.from_file(args.response_file, model_name=args.model)
     else:
-        client_type = (
-            XAIResponsesClient if args.provider == "xai-responses" else OpenAICompatibleClient
-        )
+        responses = args.provider in {"xai-responses", "xai-responses-stream"}
+        client_type = XAIResponsesClient if responses else OpenAICompatibleClient
         client = client_type(
             base_url=args.base_url,
             api_key_env=args.api_key_env,
@@ -61,6 +62,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
             reasoning_effort=args.reasoning_effort,
             timeout_seconds=args.timeout_seconds,
             max_retries=args.max_retries,
+            **({"stream": True} if args.provider == "xai-responses-stream" else {}),
         )
     result = run_scratch_one_shot(
         args.dataset_dir,
@@ -76,6 +78,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
             max_total_output_tokens=args.max_total_output_tokens,
             max_cost_usd=args.max_cost_usd,
             max_runtime_seconds=args.max_runtime_seconds,
+            zero_default=args.zero_default,
         ),
     )
     print(json.dumps(result, indent=2, sort_keys=True))

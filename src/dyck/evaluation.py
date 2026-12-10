@@ -27,9 +27,11 @@ LOW_COUNT_PAIR_GROUPS = 10
 MODEL_CONDITIONS = (
     "baseline",
     "fine_tuned",
+    "bias_only",
     "wsp_one_shot",
     "wsp_one_shot_scratch",
     "wsp_tool_assisted",
+    "wsp_tool_assisted_v3",
 )
 REFERENCE_BASELINES = ("majority", "random", "shallow_rule", "oracle")
 CORRUPTION_FAMILIES = ("closing_order", "mismatched_close", "premature_close", "unclosed")
@@ -40,11 +42,13 @@ WSP_HARNESS_CONDITION = {
     "wsp_one_shot": "one_shot_wsp",
     "wsp_one_shot_scratch": "one_shot_scratch_wsp",
     "wsp_tool_assisted": "tool_assisted_wsp",
+    "wsp_tool_assisted_v3": "tool_assisted_wsp_v3",
 }
 WSP_EDIT_REPORT_FILES = {
     "wsp_one_shot": "edit_report.json",
     "wsp_one_shot_scratch": "generation_report.json",
     "wsp_tool_assisted": "final_edit_report.json",
+    "wsp_tool_assisted_v3": "final_edit_report.json",
 }
 
 
@@ -362,14 +366,16 @@ def resolve_model_condition(
         baseline_hash = sha256_file(baseline_checkpoint)
         resolved["source_checkpoint_sha256"] = baseline_hash
 
-    if condition == "fine_tuned":
+    if condition in {"fine_tuned", "bias_only"}:
         if checkpoint is None or wsp_run_dir is not None:
-            raise ValueError("fine_tuned requires --checkpoint only")
+            raise ValueError(f"{condition} requires --checkpoint only")
         _, metadata = load_checkpoint(checkpoint)
         if metadata.get("source_checkpoint_sha256") != baseline_hash:
             raise ValueError(
                 "fine-tuned checkpoint does not descend from the given baseline"
             )
+        if condition == "bias_only" and metadata.get("condition") != "bias_only":
+            raise ValueError("expected a bias-only checkpoint")
         resolved["checkpoint"] = Path(checkpoint)
         return resolved
 
@@ -393,7 +399,7 @@ def resolve_model_condition(
         "status": status.get("status"),
     }
     for key in ("cost_usd", "input_tokens", "output_tokens", "runtime_seconds",
-                "passes_used", "turns_used", "error"):
+                "passes_used", "turns_used", "traces_used", "selected_candidate_index", "error"):
         if key in status:
             wsp[key] = status[key]
     run_record_path = run_dir / "run_record.json"

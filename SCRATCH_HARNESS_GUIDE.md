@@ -6,34 +6,40 @@ the repair harness: the command has no checkpoint argument and exposes no
 trained weights, model predictions, dataset examples, gradients, tools,
 execution feedback, validation data, or test data.
 
-The prompt supplies only the Dyck-2 task, token IDs, LSTM equations, exact
-architecture, tensor names, and tensor shapes. A successful response must
-contain every tensor as explicit finite numbers in `dense-weight-program-v1`
-format. The harness validates the complete state dictionary before creating
-`generated_checkpoint.pt` and records that it has no source checkpoint.
+The prompt supplies only the Dyck-2 task, token IDs, LSTM behavior, exact
+architecture, tensor names, and tensor shapes. The original
+`dense-weight-program-v1` format lists each scalar explicitly. With
+`--zero-default`, the editor instead declares zero as the default and
+provides indexed nonzero values for each named tensor in
+`zero-default-weight-program-v1`. Both formats construct the complete
+state dictionary before saving `generated_checkpoint.pt`.
 
 ## Live run
 
-Keep `XAI_API_KEY` in a local `.env` file and load it into the shell without
-committing it. Dense generation needs a larger output allowance than sparse
-repair because all parameters must appear in the single response.
+Keep `XAI_API_KEY` in a local `.env` file and load it into the shell. Run
+one attempt at a time. The streaming provider reports request and response
+milestones, and `--max-retries 0` keeps each attempt to one API call.
 
 ```bash
 dyck-wsp-scratch \
-  artifacts/wsp/scratch_one_shot/grok47_seed167_attempt01 \
+  artifacts/wsp/scratch_one_shot/grok47_seed167_attempt04 \
   --dataset-dir data/master/v1 \
-  --run-id grok47-scratch-seed167-attempt01 \
+  --run-id grok47-scratch-seed167-attempt04 \
   --seed 167 \
-  --provider xai-responses \
+  --provider xai-responses-stream \
   --model grok-4.7 \
   --temperature 0 \
-  --reasoning-effort high \
-  --max-output-tokens 32768 \
+  --reasoning-effort low \
+  --max-output-tokens 16000 \
+  --timeout-seconds 300 \
+  --max-retries 0 \
+  --zero-default \
   --input-cost-per-million 2 \
   --output-cost-per-million 6 \
-  --max-total-output-tokens 32768 \
-  --max-cost-usd 1 \
-  --max-runtime-seconds 600
+  --max-total-input-tokens 10000 \
+  --max-total-output-tokens 150000 \
+  --max-cost-usd 1.25 \
+  --max-runtime-seconds 1200
 ```
 
 The output directory preserves the prompt, raw provider response, dense
@@ -50,8 +56,8 @@ does not descend from the trained baseline.
 ```bash
 PYTHONPATH=src python3 scripts/evaluate.py \
   --condition wsp_one_shot_scratch \
-  --wsp-run-dir artifacts/wsp/scratch_one_shot/grok47_seed167_attempt01 \
+  --wsp-run-dir artifacts/wsp/scratch_one_shot/grok47_seed167_attempt04 \
   --seed 167 \
-  --attempt attempt01 \
-  --output-dir artifacts/evaluation/test/wsp_one_shot_scratch_grok47_seed167_attempt01
+  --attempt attempt04 \
+  --output-dir artifacts/evaluation/test/wsp_one_shot_scratch_grok47_seed167_attempt04
 ```

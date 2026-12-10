@@ -150,3 +150,29 @@ def compare_diagnostics(
         "rescued_ids": rescued,
         "source_metrics": source["metrics"],
     }
+
+
+def closing_order_margins(diagnostics: dict) -> dict:
+    """Summarize how well valid strings outrank matched closing-order swaps."""
+
+    rows = diagnostics["predictions"]
+    valid = {row["pair_id"]: row for row in rows if row["label"] == 1}
+    pairs = []
+    for row in rows:
+        if row["corruption_type"] != "closing_order":
+            continue
+        positive = valid[row["pair_id"]]
+        pairs.append({
+            "negative_example_id": row["example_id"],
+            "valid_logit": positive["logit"],
+            "invalid_logit": row["logit"],
+            "margin": _rounded(positive["logit"] - row["logit"]),
+        })
+    pairs.sort(key=lambda pair: (pair["margin"], pair["negative_example_id"]))
+    margins = [pair["margin"] for pair in pairs]
+    return {
+        "pairs": len(margins),
+        "pairs_ranked_correctly": sum(margin > 0 for margin in margins),
+        "mean_margin": _rounded(sum(margins) / len(margins)) if margins else None,
+        "worst_pairs": pairs[:5],
+    }

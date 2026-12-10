@@ -80,7 +80,10 @@ def extract_unique_action(text: str) -> dict:
     return actions[0]
 
 
-def build_initial_prompt(snapshot: dict, diagnostics: dict, *, tool_assisted: bool) -> str:
+def build_initial_prompt(
+    snapshot: dict, diagnostics: dict, *, tool_assisted: bool,
+    max_traces: int = 0, require_full_budget: bool = False,
+) -> str:
     """Build the common deterministic editor prompt."""
 
     common = """You are directly editing the weights of a small Dyck-2 binary acceptor.
@@ -121,6 +124,12 @@ Set "view" to "source", "candidate", or "delta"; candidate is the default.
 
 Inspection and invalid submissions do not run the model. Evaluation is available only through the counted adaptation feedback action. Finalize when you are satisfied.
 """
+        if max_traces:
+            mode += """
+6. Trace the forward pass of a matched adaptation pair:
+{"format_version":"wsp-action-v1","action":"trace_pair","negative_example_id":"COPY_INVALID_ID_FROM_DIAGNOSTICS","view":"source"}
+The trace returns hidden and cell states after each token and final logits for the invalid example and its matched valid string. Use source or candidate; candidate requires a submitted edit. There are %d trace calls, separate from full adaptation evaluations. Try tracing a failing pair when useful. There is no local code execution. Any model parameter, including the output bias, is eligible under the usual edit budget.
+""" % max_traces
     else:
         mode = """
 ONE-SHOT SESSION
@@ -128,6 +137,12 @@ You receive no tools, execution feedback, or second message. Return exactly one 
 {"format_version":"sparse-weight-edit-v1","source_checkpoint_sha256":"COPY_FROM_SNAPSHOT","rationale":"short explanation","edits":[{"parameter":"exact.parameter.name","updates":[{"flat_index":0,"new_value":0.0}]}]}
 
 Every parameter name and flat index must exist. Values must be finite numbers. Make at least one real change.
+"""
+    if require_full_budget:
+        mode += """
+V3 REQUIRED PROCEDURE
+Before submitting any edit, trace four different matched adaptation pair IDs in the source view. Start with a failing pair if present and compare it with correctly handled pairs. Once all traces are used, submit and evaluate four distinct candidate checkpoints. Each candidate is an independent edit to the original checkpoint. The evaluation reports overall balanced accuracy, closing-order accuracy, valid recall, and matched valid-minus-invalid logit margins, which a pure bias shift leaves unchanged. Use the feedback to compare hypotheses while preserving valid acceptance. Every parameter remains eligible, and you may use bias-only candidates. After four evaluations, finalize any evaluated candidate using its reported index:
+{"format_version":"wsp-action-v1","action":"finalize","candidate_index":1}
 """
     diagnostic_json = json.dumps(diagnostics, sort_keys=True, separators=(",", ":"))
     snapshot_json = json.dumps(snapshot, sort_keys=True, separators=(",", ":"))
@@ -187,6 +202,8 @@ def _prepare_common(
     settings: HarnessSettings,
     *,
     tool_assisted: bool,
+    max_traces: int = 0,
+    require_full_budget: bool = False,
 ) -> tuple:
     settings.validate()
     source_model, _ = load_checkpoint(checkpoint_path)
@@ -207,7 +224,8 @@ def _prepare_common(
     )
     diagnostic_path = output_dir / "adaptation_diagnostics.json"
     _write_json(diagnostic_path, diagnostics)
-    prompt = build_initial_prompt(snapshot, diagnostics, tool_assisted=tool_assisted)
+    prompt = build_initial_prompt(snapshot, diagnostics, tool_assisted=tool_assisted,
+                                  max_traces=max_traces, require_full_budget=require_full_budget)
     prompt_path = output_dir / ("initial_prompt.txt" if tool_assisted else "prompt.txt")
     prompt_path.write_text(prompt, encoding="utf-8")
     return snapshot, diagnostics, prompt, prompt_path
@@ -481,11 +499,29 @@ def _execute_tool_action(
     state: dict,
     source_diagnostics: dict,
     max_passes: int,
+    max_traces: int = 0,
+    require_full_budget: bool = False,
 ) -> Dict[str, Any]:
     action_name = action.get("action")
     candidate_path = Path(state["candidate_path"]) if state.get("candidate_path") else None
     if action_name == "inspect":
         return _inspect_weights(checkpoint_path, candidate_path, settings, action)
+    if action_name == "trace_pair" and require_full_budget:
+        from .wsp_trace import trace_adaptation_pair
+
+        used = state.get("traces_used", 0)
+        if used >= max_traces:
+            raise ValueError("adaptation trace budget is exhausted")
+        view = action.get("view", "source")
+        if view != "source":
+            raise ValueError("V3 traces must use the source checkpoint")
+        trace = trace_adaptation_pair(
+            checkpoint_path, source_diagnostics, action.get("negative_example_id"),
+            excluded_pair_ids=state.get("traced_pairs", ()),
+        )
+        state.setdefault("traced_pairs", []).append(trace["pair_id"])
+        state["traces_used"] = used + 1
+        return {"view": view, "trace": trace, "traces_remaining": max_traces - used - 1}
     if action_name == "note":
         note = action.get("text")
         if not isinstance(note, str) or not note.strip() or len(note) > 4000:
@@ -494,6 +530,8 @@ def _execute_tool_action(
             handle.write(note.strip() + "\n\n")
         return {"saved": True}
     if action_name == "submit_edit":
+        if require_full_budget and state.get("traces_used", 0) != max_traces:
+            raise ValueError("complete all four source traces before submitting a candidate")
         edit = action.get("edit")
         if not isinstance(edit, dict):
             raise ValueError("submit_edit requires an edit object")
@@ -518,12 +556,25 @@ def _execute_tool_action(
         report_path = candidate_dir / "candidate_{}_report.json".format(next_index)
         _write_json(report_path, report)
         state["candidate_path"] = str(new_candidate.resolve())
-        return {"accepted": True, **report}
+        return {"accepted": True, **report,
+                **({"candidate_index": next_index} if require_full_budget else {})}
     if action_name == "evaluate":
         if candidate_path is None:
             raise ValueError("submit a valid candidate before evaluation")
         if state["passes_used"] >= max_passes:
             raise ValueError("adaptation feedback budget is exhausted")
+        if require_full_budget:
+            edit = json.loads(candidate_path.read_text(encoding="utf-8"))
+            fingerprint = sorted(
+                (tensor["parameter"], update["flat_index"], torch.tensor(
+                    update["new_value"], dtype=torch.float32
+                ).item())
+                for tensor in edit["edits"] for update in tensor["updates"]
+            )
+            signature = json.dumps(fingerprint, separators=(",", ":"))
+            evaluated = state.setdefault("evaluated_candidates", {})
+            if signature in evaluated.values():
+                raise ValueError("this checkpoint has already been evaluated; submit a distinct candidate")
         with tempfile.TemporaryDirectory() as temporary:
             candidate_model = _candidate_model_path(
                 checkpoint_path, candidate_path, settings, Path(temporary)
@@ -537,6 +588,19 @@ def _execute_tool_action(
             state["candidate_index"], state["passes_used"]
         )
         _write_json(pass_path, candidate_diagnostics)
+        if require_full_budget:
+            from .wsp_diagnostics import closing_order_margins
+
+            evaluated[str(state["candidate_index"])] = signature
+            return {
+                "candidate_index": state["candidate_index"],
+                "evaluated_candidates": sorted(map(int, evaluated)),
+                "comparison": comparison,
+                "closing_order_accuracy": candidate_diagnostics["metrics_by_corruption"]
+                .get("closing_order", {}).get("negative_recall"),
+                "matched_margins": closing_order_margins(candidate_diagnostics),
+                "source_matched_margins": closing_order_margins(source_diagnostics),
+            }
         return {
             "comparison": comparison,
             "passes_remaining": max_passes - state["passes_used"],
@@ -544,6 +608,13 @@ def _execute_tool_action(
             "predictions": candidate_diagnostics["predictions"],
         }
     if action_name == "finalize":
+        if require_full_budget:
+            if state.get("traces_used", 0) != max_traces or state["passes_used"] != max_passes:
+                raise ValueError("V3 requires four source traces and four candidate evaluations before finalizing")
+            index = action.get("candidate_index")
+            if type(index) is not int or str(index) not in state["evaluated_candidates"]:
+                raise ValueError("candidate_index must identify one of the evaluated candidates")
+            candidate_path = output_dir / "candidates" / f"candidate_{index}.json"
         if candidate_path is None:
             raise ValueError("submit a valid candidate before finalizing")
         final_edit_path = output_dir / "final_edit.json"
@@ -559,6 +630,8 @@ def _execute_tool_action(
         )
         _write_json(output_dir / "final_edit_report.json", edit_report)
         state["finalized"] = True
+        if require_full_budget:
+            state["selected_candidate_index"] = index
         return {"finalized": True, **edit_report}
     raise ValueError("unsupported action: {!r}".format(action_name))
 
@@ -573,19 +646,27 @@ def run_tool_assisted(
     max_passes: int = 10,
     max_turns: int = 40,
     max_inspections: int = 20,
+    max_traces: int = 0,
+    require_full_budget: bool = False,
     resume: bool = False,
 ) -> dict:
     """Run a persistent structured-action session with bounded feedback."""
 
     if not 1 <= max_passes <= 10:
         raise ValueError("max_passes must be between 1 and 10")
-    if max_turns <= 0 or max_inspections < 0:
-        raise ValueError("turn budget must be positive and inspection budget non-negative")
+    if max_turns <= 0 or max_inspections < 0 or max_traces < 0:
+        raise ValueError("turn budget must be positive and inspection and trace budgets non-negative")
     settings.validate()
     state_path = output_dir / "session_state.json"
+    if require_full_budget and (max_traces != 4 or max_passes != 4):
+        raise ValueError("V3 requires exactly four traces and four evaluations")
+    if not require_full_budget and max_traces:
+        raise ValueError("trace calls require V3")
+    condition = "tool_assisted_wsp_v3" if require_full_budget else "tool_assisted_wsp"
     configuration = {
         "allowed_parameters": list(settings.allowed_parameters or []),
-        "condition": "tool_assisted_wsp",
+        "condition": condition,
+        **({"max_traces": max_traces} if max_traces else {}),
         "input_cost_per_million": settings.input_cost_per_million,
         "max_abs_value": settings.max_abs_value,
         "max_changed_fraction": settings.max_changed_fraction,
@@ -621,7 +702,8 @@ def run_tool_assisted(
         prompt_path = output_dir / "initial_prompt.txt"
     else:
         _, source_diagnostics, prompt, prompt_path = _prepare_common(
-            checkpoint_path, dataset_dir, output_dir, settings, tool_assisted=True
+            checkpoint_path, dataset_dir, output_dir, settings, tool_assisted=True,
+            max_traces=max_traces, require_full_budget=require_full_budget
         )
         _write_json(output_dir / "configuration.json", configuration)
         (output_dir / "editor_notes.md").write_text("", encoding="utf-8")
@@ -720,6 +802,8 @@ def run_tool_assisted(
                     state=state,
                     source_diagnostics=source_diagnostics,
                     max_passes=max_passes,
+                    max_traces=max_traces,
+                    require_full_budget=require_full_budget,
                 )
                 if action.get("action") == "inspect":
                     state["inspections_used"] += 1
@@ -740,6 +824,7 @@ def run_tool_assisted(
                 "passes_used": state["passes_used"],
                 "result": tool_result,
                 "turn": state["turns_used"],
+                **({"traces_used": state.get("traces_used", 0)} if max_traces else {}),
             }
             _append_jsonl(output_dir / "tool_calls.jsonl", tool_event)
             if not state["finalized"]:
@@ -773,7 +858,9 @@ def run_tool_assisted(
             configuration=configuration,
         )
         status = {
-            "condition": "tool_assisted_wsp",
+            "condition": condition,
+            **({"traces_used": state.get("traces_used", 0)} if max_traces else {}),
+            **({"selected_candidate_index": state["selected_candidate_index"]} if require_full_budget else {}),
             "passes_used": state["passes_used"],
             "run_id": settings.run_id,
             "status": "complete",
@@ -787,7 +874,8 @@ def run_tool_assisted(
             _write_json(
                 output_dir / "status.json",
                 {
-                    "condition": "tool_assisted_wsp",
+                    "condition": condition,
+                    **({"traces_used": state.get("traces_used", 0)} if max_traces else {}),
                     "error": "{}: {}".format(type(error).__name__, error),
                     "passes_used": state.get("passes_used", 0),
                     "input_tokens": state.get("input_tokens", 0),

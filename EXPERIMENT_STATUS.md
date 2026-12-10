@@ -30,7 +30,82 @@ Last updated: December 10, 2026
 - Provider usage: 40,436 input tokens, 158 output tokens, 70.9 seconds, and
   $0.08182.
 
-## Paused
+### Grok 4.7 tool-assisted repair — seed 167
+
+- Attempt 01 timed out before the first Chat Completions response. Attempt 02
+  was interrupted locally while waiting for non-streaming Responses API headers.
+- Attempt 03 completed through the streaming Responses API in 25 turns and
+  used one adaptation feedback pass. It changed only `classifier.bias[0]`,
+  setting it to −0.45 and fixing the sole adaptation error. Estimated cost for
+  the completed run was $3.38 at the configured token rates.
+- The repair made the same classifications as the one-shot edit on all four
+  V1 test splits. Both used the same seed-167 baseline checkpoint.
+- See `artifacts/wsp/tool_assisted/grok47_seed167_attempt03_transport.log`
+  for HTTP and stream milestones, the run directory's `tool_calls.jsonl`
+  for accepted and rejected actions, and
+  `artifacts/evaluation/test_grok47_repair_comparison/` for tables and figures.
+
+### Bias-only control — seed 167
+
+- Fitting the bias on the adaptation split selected a −0.49 offset.
+- On the V1 test benchmark, its predictions matched both Grok one-shot
+  and Grok Tool-Assisted V1 on every example.
+
+### GPT-6 Astra repair comparison — seed 167
+
+- One-shot and Tool-Assisted V1 started from the same baseline used for Grok.
+  Each changed only `classifier.bias[0]`. The tool-assisted run used one
+  adaptation evaluation and finalized in three turns.
+- Both matched the bias-only control, Grok one-shot, and Grok Tool-Assisted V1
+  on every V1 test example.
+- Run artifacts and evaluation tables and figures are in
+  `artifacts/wsp/astra_repairs/`. Estimated total cost at the configured
+  token rates for these two runs was $1.81.
+
+### GPT-6 Astra Tool-Assisted V3 — seed 167
+
+- Astra traced four distinct source pairs and evaluated four distinct
+  candidates, then selected candidate 4 in 13 turns. All parameters were
+  eligible. The selected edit changed two classifier weights and produced
+  100% adaptation balanced accuracy. Estimated provider cost was $7.54.
+- The adaptation mean matched closing-order logit margin rose from 21.87 to
+  24.36. On the previously inspected V1 benchmark, the selected edit tied
+  the fitted bias-only control in-distribution and was lower on all three
+  generalization splits in balanced accuracy. This comparison covers one
+  seed.
+- See `artifacts/wsp/tool_assisted_v3/astra_seed167_attempt01/` for the
+  trace actions and selected edit, and
+  `artifacts/evaluation/test_astra_tool_assisted_v3_comparison/` for tables
+  and figures.
+
+### Grok 4.7 Tool-Assisted V3 — seed 167
+
+- Grok used four distinct source traces and four candidate evaluations. It
+  finalized candidate 3 in 13 turns, changing three classifier weights at
+  indices 6, 7, and 9. Adaptation balanced accuracy reached 100%. Estimated
+  provider cost was $2.45.
+- On the V1 benchmark, it tied the bias-only control in-distribution and
+  scored lower on all three generalization splits in balanced accuracy. It
+  scored slightly higher than Astra V3 on depth and combined generalization
+  and slightly lower on length.
+- See `artifacts/wsp/tool_assisted_v3/grok47_seed167_attempt01/` for the run
+  and `artifacts/evaluation/test_tool_assisted_v3_editor_comparison/` for
+  the comparison tables and figures.
+
+### Grok 4.7 repair extension — seeds 168 and 169
+
+- Both seeds already had evaluated LSTM baselines. All repair attempts
+  started from the corresponding original checkpoint.
+- Seed 168 V3 completed at high reasoning. It changed two classifier
+  weights and was below its baseline on all four V1 test splits.
+- The other five high-reasoning runs exceeded a runtime or token limit.
+  Both V1 modes and seed 169 V3 also exhausted their medium retry budgets
+  before finalizing. Their saved candidates have no final test scores.
+- Both medium one-shot runs returned usable edits but exceeded the
+  output-token cap. Their saved responses were applied offline and scored
+  separately as exploratory. The original failure records remain intact.
+- The per-seed results and coverage are in
+  `artifacts/evaluation/grok47_seeds167_169_repair_summary/coverage.md`.
 
 ### Grok 4.7 one-shot generation from scratch — seed 167
 
@@ -40,18 +115,23 @@ Last updated: December 10, 2026
 - Attempt 02: failed when xAI returned HTTP 500 after roughly 26 minutes.
 - Attempt 03: switched to xAI's primary Responses endpoint, then was
   interrupted at the user's request before a response arrived.
-- No scratch checkpoint exists yet, so scratch evaluation and comparison graphs
-  remain pending.
+- Attempt 04 completed as a single streamed request at low reasoning effort.
+  Grok specified 269 indexed values and a zero default, which the harness
+  expanded to a full 2,163-parameter LSTM. It received only the architecture
+  and grammar task. There was no checkpoint or example data in the request.
+- The generated model scored 100% balanced accuracy on validation and three
+  sealed test splits and 99.80% on the combined depth-and-length split.
+  It classified 1,748 of 1,750 test examples correctly. The run took about
+  8 minutes 35 seconds and cost an estimated $0.30.
+- See `artifacts/wsp/scratch_one_shot/grok47_seed167_attempt04/` for the
+  program and checkpoint, and
+  `artifacts/evaluation/test_grok47_scratch_seed167_comparison/` for the
+  comparison with the trained seed-167 LSTM and its one-shot repair.
 
 ## Remaining experiment work
 
 - Decide whether to run another independent one-shot repair attempt. Do not
   impose a minimum edit count after seeing attempt 02; that would change the
   protocol in response to the result.
-- Run the bounded tool-assisted repair condition if it remains part of the
-  paper comparison.
-- Resume the from-scratch condition only after choosing a provider setting that
-  can reliably return the full dense state.
-- Run the planned Astra conditions using the same frozen protocols.
 - Add completed conditions to the final aggregate tables, figures, and paper
   discussion. Report failed and interrupted attempts rather than deleting them.

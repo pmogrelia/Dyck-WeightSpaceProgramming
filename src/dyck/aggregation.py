@@ -334,7 +334,8 @@ def _wsp_summary(nested) -> Dict[str, Any]:
     """Section 5 edit-cost summary per WSP mode, failures included."""
 
     result = {}
-    for condition in ("wsp_one_shot", "wsp_one_shot_scratch", "wsp_tool_assisted"):
+    for condition in ("wsp_one_shot", "wsp_one_shot_scratch", "wsp_tool_assisted",
+                      "wsp_tool_assisted_v3"):
         attempts = [run for runs in nested.get(condition, {}).values() for run in runs]
         if not attempts:
             continue

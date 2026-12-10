@@ -8,7 +8,7 @@ from typing import Optional, Sequence
 from .weight_editing import apply_sparse_edit, export_weight_snapshot, load_checkpoint
 from .wsp_diagnostics import build_adaptation_diagnostics
 from .wsp_harness import HarnessSettings, run_one_shot, run_tool_assisted
-from .wsp_provider import OpenAICompatibleClient, StaticResponseClient
+from .wsp_provider import OpenAICompatibleClient, ResponsesClient, StaticResponseClient, XAIResponsesClient
 
 
 def _add_harness_arguments(parser: argparse.ArgumentParser) -> None:
@@ -16,12 +16,15 @@ def _add_harness_arguments(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("output_dir", type=Path)
     parser.add_argument("--dataset-dir", type=Path, default=Path("data/master/v1"))
     parser.add_argument("--run-id", required=True)
-    parser.add_argument("--provider", choices=("static", "openai-compatible"), required=True)
+    parser.add_argument(
+        "--provider", choices=("static", "openai-compatible", "xai-responses-stream", "openai-responses-stream"),
+        required=True,
+    )
     parser.add_argument("--model", default="static-response")
     parser.add_argument("--response-file", type=Path)
-    parser.add_argument("--base-url", default="https://api.x.ai/v1")
-    parser.add_argument("--api-key-env", default="XAI_API_KEY")
-    parser.add_argument("--temperature", type=float, default=0.0)
+    parser.add_argument("--base-url")
+    parser.add_argument("--api-key-env")
+    parser.add_argument("--temperature", type=float)
     parser.add_argument("--max-output-tokens", type=int, default=4096)
     parser.add_argument("--reasoning-effort")
     parser.add_argument("--timeout-seconds", type=float, default=300.0)
@@ -43,15 +46,21 @@ def _client_from_args(args):
         if args.response_file is None:
             raise ValueError("--response-file is required for the static provider")
         return StaticResponseClient.from_file(args.response_file, model_name=args.model)
-    return OpenAICompatibleClient(
-        base_url=args.base_url,
-        api_key_env=args.api_key_env,
+    openai = args.provider == "openai-responses-stream"
+    streaming = openai or args.provider == "xai-responses-stream"
+    client_type = (
+        ResponsesClient if openai else XAIResponsesClient if streaming else OpenAICompatibleClient
+    )
+    return client_type(
+        base_url=args.base_url or ("https://api.openai.com/v1" if openai else "https://api.x.ai/v1"),
+        api_key_env=args.api_key_env or ("OPENAI_API_KEY" if openai else "XAI_API_KEY"),
         model_name=args.model,
-        temperature=args.temperature,
+        temperature=args.temperature if args.temperature is not None or openai else 0.0,
         max_output_tokens=args.max_output_tokens,
         reasoning_effort=args.reasoning_effort,
         timeout_seconds=args.timeout_seconds,
         max_retries=args.max_retries,
+        **({"stream": True} if streaming else {}),
     )
 
 
@@ -103,14 +112,13 @@ def build_parser() -> argparse.ArgumentParser:
     )
     _add_harness_arguments(one_shot_parser)
 
-    tool_parser = subparsers.add_parser(
-        "tool-assisted", help="run a bounded iterative weight-editing session"
-    )
-    _add_harness_arguments(tool_parser)
-    tool_parser.add_argument("--max-passes", type=int, default=10)
-    tool_parser.add_argument("--max-turns", type=int, default=40)
-    tool_parser.add_argument("--max-inspections", type=int, default=20)
-    tool_parser.add_argument("--resume", action="store_true")
+    for command in ("tool-assisted", "tool-assisted-v3"):
+        tool_parser = subparsers.add_parser(command)
+        _add_harness_arguments(tool_parser)
+        tool_parser.add_argument("--max-passes", type=int, default=4 if command.endswith("-v3") else 10)
+        tool_parser.add_argument("--max-turns", type=int, default=40)
+        tool_parser.add_argument("--max-inspections", type=int, default=20)
+        tool_parser.add_argument("--resume", action="store_true")
     return parser
 
 
@@ -173,6 +181,8 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
             max_passes=args.max_passes,
             max_turns=args.max_turns,
             max_inspections=args.max_inspections,
+            max_traces=4 if args.command == "tool-assisted-v3" else 0,
+            require_full_budget=args.command == "tool-assisted-v3",
             resume=args.resume,
         )
     print(json.dumps(result, indent=2, sort_keys=True))

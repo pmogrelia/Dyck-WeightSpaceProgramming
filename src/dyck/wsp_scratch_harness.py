@@ -16,6 +16,7 @@ from .wsp_provider import EditingClient, ProviderResult, estimate_cost
 
 
 DENSE_PROGRAM_FORMAT_VERSION = "dense-weight-program-v1"
+ZERO_DEFAULT_PROGRAM_FORMAT_VERSION = "zero-default-weight-program-v1"
 
 
 def _write_json(path: Path, value: Any) -> None:
@@ -44,23 +45,49 @@ def _extract_objects(text: str):
     return objects
 
 
-def extract_unique_dense_program(text: str) -> dict:
+def extract_unique_dense_program(text: str, *, format_version: str = DENSE_PROGRAM_FORMAT_VERSION) -> dict:
     programs = [
         value
         for value in _extract_objects(text)
-        if value.get("format_version") == DENSE_PROGRAM_FORMAT_VERSION
+        if value.get("format_version") == format_version
     ]
     if len(programs) != 1:
-        raise ValueError("response must contain exactly one dense-weight-program-v1 object")
+        raise ValueError(f"response must contain exactly one {format_version} object")
     return programs[0]
 
 
-def build_scratch_prompt(config: LSTMAcceptorConfig) -> str:
+def build_scratch_prompt(config: LSTMAcceptorConfig, *, zero_default: bool = False) -> str:
     """Describe the task and architecture without exposing any trained weights."""
 
     model = LSTMAcceptor(config)
     contract = model_contract(model)
     shapes = contract["state_shapes"]
+    if zero_default:
+        template = {
+            "format_version": ZERO_DEFAULT_PROGRAM_FORMAT_VERSION,
+            "architecture": config.architecture,
+            "default_value": 0,
+            "rationale": "one sentence describing the design",
+            "tensors": {name: [] for name in sorted(shapes)},
+        }
+        return (
+            "Design the entire parameter state of the supplied LSTM from scratch in one response. "
+            "It is a bounded Dyck-2 binary acceptor for correctly nested, matching round and square brackets. "
+            "Its final logit is >= 0 for valid and < 0 for invalid. "
+            "Token IDs are <pad>=0, <bos>=1, <eos>=2, (=3, )=4, [=5, ]=6. "
+            "Sequences include BOS and EOS. Recurrent hidden and cell states start at zero. The classifier "
+            "reads the hidden state after EOS. PyTorch concatenates gate rows in i, f, g, o order. "
+            "The input, forget, and output gates use sigmoid and the cell proposal uses tanh. "
+            "No source checkpoint, examples, tools, training, feedback, or second response is available.\n\n"
+            "Return one JSON object using the template below. Explicitly declare default_value as 0. "
+            "For each named tensor, list its nonzero entries as [flat_row_major_index, numeric_value] "
+            "pairs with zero-based indices. Include every tensor name; an empty list sets the whole tensor "
+            "to zero. Every unlisted coordinate is explicitly assigned zero by the declared default. "
+            "Each index may appear once per tensor. Values must be finite and have absolute value <= 100. "
+            "Return only data, without code, formulas, or placeholders.\n\n"
+            f"Template: {json.dumps(template, separators=(',', ':'))}\n"
+            f"Architecture: {json.dumps(contract, sort_keys=True, separators=(',', ':'))}\n"
+        )
     tensor_schema = {
         name: {"shape": shape, "values": ["EXACTLY_{}_FINITE_NUMBERS".format(
             math.prod(shape)
@@ -104,8 +131,12 @@ def materialize_dense_program(
 ) -> dict:
     """Validate a complete dense program and save it without a source checkpoint."""
 
-    if program.get("format_version") != DENSE_PROGRAM_FORMAT_VERSION:
+    format_version = program.get("format_version")
+    zero_default = format_version == ZERO_DEFAULT_PROGRAM_FORMAT_VERSION
+    if format_version not in (DENSE_PROGRAM_FORMAT_VERSION, ZERO_DEFAULT_PROGRAM_FORMAT_VERSION):
         raise ValueError("unsupported dense program format")
+    if zero_default and (type(program.get("default_value")) not in (int, float) or program["default_value"] != 0):
+        raise ValueError("the zero-default program must explicitly declare default_value as 0")
     if program.get("architecture") != config.architecture:
         raise ValueError("dense program names the wrong architecture")
     tensors = program.get("tensors")
@@ -123,14 +154,27 @@ def materialize_dense_program(
     maximum = 0.0
     for name, reference in expected.items():
         specification = tensors[name]
-        if not isinstance(specification, dict):
-            raise ValueError("tensor {!r} must be an object".format(name))
-        shape = specification.get("shape")
-        if shape != list(reference.shape):
-            raise ValueError("tensor {!r} has the wrong shape".format(name))
-        values = specification.get("values")
-        if not isinstance(values, list) or len(values) != reference.numel():
-            raise ValueError("tensor {!r} has the wrong value count".format(name))
+        if zero_default:
+            if not isinstance(specification, list):
+                raise ValueError(f"tensor {name!r} must be a list of coordinate-value pairs")
+            values = [0.0] * reference.numel()
+            seen = set()
+            for entry in specification:
+                if not isinstance(entry, list) or len(entry) != 2:
+                    raise ValueError(f"tensor {name!r} entries must be [index, value] pairs")
+                index, value = entry
+                if type(index) is not int or not 0 <= index < len(values) or index in seen:
+                    raise ValueError(f"tensor {name!r} has an invalid or duplicate index: {index!r}")
+                seen.add(index)
+                values[index] = value
+        else:
+            if not isinstance(specification, dict):
+                raise ValueError("tensor {!r} must be an object".format(name))
+            if specification.get("shape") != list(reference.shape):
+                raise ValueError("tensor {!r} has the wrong shape".format(name))
+            values = specification.get("values")
+            if not isinstance(values, list) or len(values) != reference.numel():
+                raise ValueError("tensor {!r} has the wrong value count".format(name))
         converted = []
         for value in values:
             if isinstance(value, bool) or not isinstance(value, (int, float)):
@@ -150,7 +194,7 @@ def materialize_dense_program(
         {
             "condition": "weight_generated",
             "dataset_manifest_sha256": dataset_manifest_sha256,
-            "generation_protocol": DENSE_PROGRAM_FORMAT_VERSION,
+            "generation_protocol": format_version,
             "seed": seed,
         },
     )
@@ -175,6 +219,7 @@ class ScratchHarnessSettings:
     max_total_output_tokens: Optional[int] = None
     max_cost_usd: Optional[float] = None
     max_runtime_seconds: Optional[float] = None
+    zero_default: bool = False
 
     def validate(self) -> None:
         if not self.run_id:
@@ -210,9 +255,13 @@ def run_scratch_one_shot(
         raise FileExistsError("output directory already exists")
     output_dir.mkdir(parents=True)
     dataset_hash = sha256_file(Path(dataset_dir) / "manifest.json")
+    format_version = (
+        ZERO_DEFAULT_PROGRAM_FORMAT_VERSION if settings.zero_default else DENSE_PROGRAM_FORMAT_VERSION
+    )
     configuration = {
         "condition": "one_shot_scratch_wsp",
         "model_config": asdict(config),
+        "program_format": format_version,
         "provider": client.provider_name,
         "provider_configuration": client.configuration(),
         "run_id": settings.run_id,
@@ -226,7 +275,7 @@ def run_scratch_one_shot(
         "max_runtime_seconds": settings.max_runtime_seconds,
     }
     _write_json(output_dir / "configuration.json", configuration)
-    prompt = build_scratch_prompt(config)
+    prompt = build_scratch_prompt(config, zero_default=settings.zero_default)
     prompt_path = output_dir / "prompt.txt"
     prompt_path.write_text(prompt, encoding="utf-8")
     result: Optional[ProviderResult] = None
@@ -268,7 +317,7 @@ def run_scratch_one_shot(
         if settings.max_cost_usd is not None and (cost is None or cost > settings.max_cost_usd):
             raise RuntimeError("scratch cost budget was exceeded or could not be measured")
 
-        program = extract_unique_dense_program(result.text)
+        program = extract_unique_dense_program(result.text, format_version=format_version)
         program_path = output_dir / "dense_program.json"
         _write_json(program_path, program)
         checkpoint_path = output_dir / "generated_checkpoint.pt"
@@ -324,12 +373,12 @@ def run_scratch_one_shot(
         }
         _write_json(output_dir / "status.json", status)
         return {**status, **report}
-    except Exception as error:
+    except (Exception, KeyboardInterrupt) as error:
         failure = {
             "condition": "one_shot_scratch_wsp",
             "error": "{}: {}".format(type(error).__name__, error),
             "run_id": settings.run_id,
-            "status": "failed",
+            "status": "interrupted" if isinstance(error, KeyboardInterrupt) else "failed",
         }
         if result is not None:
             failure.update(

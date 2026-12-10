@@ -105,6 +105,36 @@ run is interrupted, rerun the identical command with `--resume`; the harness
 checks the source checkpoint, dataset, and frozen configuration before
 continuing.
 
+For live Grok transport diagnostics, use `--provider xai-responses-stream
+--max-retries 0`. The terminal trace reports each request, HTTP status, response
+ID, stream milestones, and completion or failure. The run directory's
+`tool_calls.jsonl` records which actions the harness accepted and how many
+adaptation feedback passes were used.
+
+### Tool-Assisted V3
+
+Use `dyck-wsp tool-assisted-v3`. It requires four distinct matched-pair
+traces on the source checkpoint before submission and four distinct candidate
+evaluations before finalization. All parameters remain eligible. Feedback
+includes balanced accuracy, valid recall, closing-order accuracy, and
+matched-pair logit margins. Grok or Astra can finalize any evaluated
+candidate by index. Score the checkpoint as `wsp_tool_assisted_v3`.
+
+Fit the bias control with `python3 scripts/fit_bias_control.py BASELINE
+OUTPUT` and score it as `bias_only` with the same baseline and dataset.
+
+### GPT-6 Astra comparison
+
+Set `OPENAI_API_KEY` in the local environment and run
+`PYTHONPATH=src python3 scripts/run_astra_repairs.py` from the repository root.
+It runs one-shot and Tool-Assisted V1 on seed 167 with
+high reasoning effort and the same adaptation data and edit limits as Grok.
+OpenAI controls temperature for GPT-6 Astra. Successful runs are scored on
+the V1 test splits. Attempt records and evaluations are written under
+`artifacts/wsp/astra_repairs/`.
+Run V3 separately with `dyck-wsp tool-assisted-v3 --provider openai-responses-stream
+--model gpt-6-astra` plus the checkpoint, run directory, and budget arguments.
+
 ## What to preserve for the paper
 
 Keep the complete run directory, including configuration, initial diagnostics,

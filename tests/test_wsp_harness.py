@@ -180,6 +180,47 @@ class WSPHarnessTests(unittest.TestCase):
         self.assertEqual(events[0]["passes_used"], 0)
         self.assertTrue(events[1]["accepted"])
 
+    def test_tool_assisted_v3_requires_four_distinct_traces_and_evaluations(self):
+        diagnostics = build_adaptation_diagnostics(self.checkpoint, self.dataset)
+        negatives = [row for row in diagnostics["predictions"]
+                     if row["corruption_type"] == "closing_order"][:4]
+        traces = [self.action("trace_pair", negative_example_id=row["example_id"])
+                  for row in negatives]
+        candidates = []
+        for index in range(4):
+            edit = self.edit()
+            edit["edits"][0]["updates"][0]["new_value"] += index / 10
+            candidates.extend([self.action("submit_edit", edit=edit), self.action("evaluate")])
+        actions = [
+            self.action("submit_edit", edit=self.edit()),
+            self.action("trace_pair", negative_example_id="outside-adaptation"), traces[0], traces[0],
+            *traces[1:], *candidates[:2], self.action("evaluate"),
+            self.action("finalize", candidate_index=1), *candidates[2:],
+            self.action("finalize", candidate_index=1),
+        ]
+        output = self.root / "tool-v3"
+        result = run_tool_assisted(
+            self.checkpoint, self.dataset, output,
+            StaticResponseClient([json.dumps(action) for action in actions]),
+            HarnessSettings(run_id="tool-v3-test"), max_passes=4,
+            max_traces=4, require_full_budget=True,
+        )
+        self.assertEqual(result["condition"], "tool_assisted_wsp_v3")
+        self.assertEqual((result["traces_used"], result["passes_used"]), (4, 4))
+        self.assertEqual(result["selected_candidate_index"], 1)
+        self.assertEqual(json.loads((output / "final_edit.json").read_text()), self.edit())
+        events = [json.loads(line) for line in (output / "tool_calls.jsonl").read_text().splitlines()]
+        failed = [event["action"]["action"] for event in events if not event["accepted"]]
+        self.assertEqual(failed, ["submit_edit", "trace_pair", "trace_pair", "evaluate", "finalize"])
+        trace = next(e["result"]["trace"] for e in events
+                     if e["accepted"] and e["action"]["action"] == "trace_pair")
+        self.assertAlmostEqual(trace["invalid"]["final_logit"], negatives[0]["logit"], places=5)
+        self.assertEqual(len(trace["invalid"]["steps"]), len(negatives[0]["token_ids"]))
+        self.assertEqual(trace["valid"]["label"], 1)
+        feedback = [e["result"] for e in events if e["accepted"] and e["action"]["action"] == "evaluate"]
+        self.assertAlmostEqual(feedback[0]["matched_margins"]["mean_margin"],
+                               feedback[0]["source_matched_margins"]["mean_margin"], places=5)
+
     def test_tool_assisted_resume_preserves_state_and_budget(self):
         responses = [
             json.dumps(self.action("submit_edit", edit=self.edit())),

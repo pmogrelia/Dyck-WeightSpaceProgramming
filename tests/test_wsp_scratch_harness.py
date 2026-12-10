@@ -84,6 +84,33 @@ class WSPScratchHarnessTests(unittest.TestCase):
         status = json.loads((output / "status.json").read_text())
         self.assertEqual(status["status"], "failed")
 
+    def test_zero_default_expands_to_complete_state_and_rejects_duplicates(self):
+        from dyck.weight_editing import load_checkpoint
+
+        program = self.dense_program()
+        program.update(format_version="zero-default-weight-program-v1", default_value=0)
+        program["tensors"] = {name: [] for name in program["tensors"]}
+        program["tensors"]["classifier.bias"] = [[0, -1.0]]
+        program["tensors"]["lstm.weight_ih_l0"] = [[12, 2.0]]
+        settings = ScratchHarnessSettings(run_id="zero-default-test", zero_default=True)
+        output = self.root / "compact"
+        result = run_scratch_one_shot(
+            self.dataset, output, StaticResponseClient([json.dumps(program)]), settings,
+        )
+        model, metadata = load_checkpoint(output / "generated_checkpoint.pt")
+        self.assertEqual(result["generated_parameter_count"], 2163)
+        self.assertEqual(metadata["generation_protocol"], program["format_version"])
+        self.assertEqual(model.classifier.bias.item(), -1.0)
+        self.assertEqual(model.lstm.weight_ih_l0.flatten()[12].item(), 2.0)
+        self.assertEqual(sum(t.count_nonzero().item() for t in model.state_dict().values()), 2)
+
+        program["tensors"]["lstm.weight_ih_l0"].append([12, 1.0])
+        with self.assertRaisesRegex(ValueError, "duplicate index"):
+            run_scratch_one_shot(
+                self.dataset, self.root / "duplicate",
+                StaticResponseClient([json.dumps(program)]), settings,
+            )
+
 
 if __name__ == "__main__":
     unittest.main()
