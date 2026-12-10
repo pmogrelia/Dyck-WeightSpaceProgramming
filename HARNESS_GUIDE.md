@@ -4,6 +4,11 @@ Track 3 has two implemented conditions. Both start from the same trained LSTM
 checkpoint, expose only the frozen `adaptation` split, validate all proposed
 weight changes, and save enough provenance to reconstruct the run.
 
+The harness accepts only the repository's shared `LSTMAcceptor`, the same model
+loaded by `scripts/lstm_fine_tune.py`. Give both conditions the exact same
+baseline checkpoint path; neither condition should start from the other's
+output. Their recorded source SHA-256 hashes must match.
+
 ## Conditions
 
 **One-shot WSP** gives the editing model the complete architecture, weights,

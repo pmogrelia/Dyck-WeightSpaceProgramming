@@ -12,11 +12,12 @@ TORCH_AVAILABLE = importlib.util.find_spec("torch") is not None
 class WSPHarnessTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        global torch, LSTMAcceptor, save_checkpoint, sha256_file
+        global torch, GRUAcceptor, LSTMAcceptor, save_checkpoint, sha256_file
         global build_adaptation_diagnostics, HarnessSettings
         global extract_unique_edit, run_one_shot, run_tool_assisted
         global StaticResponseClient
         import torch
+        from dyck.gru_acceptor import GRUAcceptor
         from dyck.lstm_acceptor import LSTMAcceptor
         from dyck.weight_editing import save_checkpoint, sha256_file
         from dyck.wsp_diagnostics import build_adaptation_diagnostics
@@ -78,6 +79,24 @@ class WSPHarnessTests(unittest.TestCase):
         value = json.dumps(self.edit())
         with self.assertRaises(ValueError):
             extract_unique_edit(value + "\n" + value)
+
+    def test_harness_rejects_non_lstm_source_checkpoint(self):
+        gru_checkpoint = self.root / "gru.pt"
+        save_checkpoint(
+            gru_checkpoint,
+            GRUAcceptor(),
+            {"dataset_manifest_sha256": sha256_file(self.dataset / "manifest.json")},
+        )
+        output = self.root / "wrong-architecture"
+        with self.assertRaisesRegex(ValueError, "shared LSTMAcceptor baseline"):
+            run_one_shot(
+                gru_checkpoint,
+                self.dataset,
+                output,
+                StaticResponseClient([json.dumps(self.edit())]),
+                HarnessSettings(run_id="wrong-architecture-test"),
+            )
+        self.assertFalse(output.exists())
 
     def test_one_shot_end_to_end_with_static_provider(self):
         output = self.root / "one-shot"

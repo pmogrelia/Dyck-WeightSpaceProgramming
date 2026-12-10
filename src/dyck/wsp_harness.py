@@ -9,6 +9,7 @@ from typing import Any, Dict, List, Optional, Sequence
 
 import torch
 
+from .lstm_acceptor import LSTMAcceptor
 from .protocol import RunRecord, write_run_record
 from .weight_editing import (
     EDIT_FORMAT_VERSION,
@@ -188,6 +189,11 @@ def _prepare_common(
     tool_assisted: bool,
 ) -> tuple:
     settings.validate()
+    source_model, _ = load_checkpoint(checkpoint_path)
+    if not isinstance(source_model, LSTMAcceptor):
+        raise ValueError(
+            "WSP requires the shared LSTMAcceptor baseline used by lstm_fine_tune.py"
+        )
     if output_dir.exists():
         raise FileExistsError("output directory already exists")
     output_dir.mkdir(parents=True)
