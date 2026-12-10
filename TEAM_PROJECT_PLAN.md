@@ -232,23 +232,25 @@ documented command and are ready for the same held-out comparison.
 **Already done:** the adaptation split, held-out access rules, run-log template,
 exact LSTM/checkpoint contract, deterministic full-weight export, versioned
 editing prompt, sparse-edit schema, safety validation, edit application, and
-change report are implemented. Paid editing calls and trained-checkpoint runs
-have not happened yet.
+change report are implemented. The one-shot and bounded tool-assisted harnesses,
+adaptation diagnostics, structured action protocol, resume checks, budget
+tracking, and mocked end-to-end tests are also complete and documented in
+[HARNESS_GUIDE.md](HARNESS_GUIDE.md). Paid editing calls and runs against the
+final trained checkpoint have not happened yet.
 
 **Starts with:** the exact trained checkpoint and manifest returned by Track 2,
 plus an adaptation/error set that does not include held-out test examples.
 
-- Export the target architecture and weights in a compact, deterministic format and
-  estimate the prompt size before making paid calls.
-- Decide with the group what the editing LLM may see: target architecture and weights,
-  task description, selected adaptation examples/errors, and no held-out data.
-- Write and version the exact prompt and response-processing procedure.
-- Validate every returned edit for parameter name, shape, type, finite values,
-  and allowed scope before applying it to a copy of the shared checkpoint.
-- Run the agreed editing attempts without changing the protocol after seeing
-  held-out results.
-- Record the editing model/provider, prompts and responses, token usage, cost, runtime,
-  parameters changed, percentage changed, and change magnitudes.
+- Receive and verify the final trained checkpoint from Track 2.
+- Freeze the editing provider/model, number of attempts, edit scope, sampling
+  settings, and token/cost/time budgets with the group.
+- Run an offline static-response dry run against the final checkpoint and check
+  the complete artifact directory before spending API credit.
+- Run the agreed one-shot and tool-assisted attempts without changing the
+  protocol after seeing validation or held-out results.
+- Summarize the saved provider/model, prompts and responses, invalid attempts,
+  token usage, cost, runtime, parameters changed, percentage changed, and change
+  magnitudes for the paper.
 
 **Paper contribution:** describe the editing model, information provided,
 prompt, number of attempts, safeguards, cost, and changed parameters. Write the

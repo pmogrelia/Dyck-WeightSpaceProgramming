@@ -6,6 +6,69 @@ from pathlib import Path
 from typing import Optional, Sequence
 
 from .weight_editing import apply_sparse_edit, export_weight_snapshot, load_checkpoint
+from .wsp_diagnostics import build_adaptation_diagnostics
+from .wsp_harness import HarnessSettings, run_one_shot, run_tool_assisted
+from .wsp_provider import OpenAICompatibleClient, StaticResponseClient
+
+
+def _add_harness_arguments(parser: argparse.ArgumentParser) -> None:
+    parser.add_argument("checkpoint", type=Path)
+    parser.add_argument("output_dir", type=Path)
+    parser.add_argument("--dataset-dir", type=Path, default=Path("data/master/v1"))
+    parser.add_argument("--run-id", required=True)
+    parser.add_argument("--provider", choices=("static", "openai-compatible"), required=True)
+    parser.add_argument("--model", default="static-response")
+    parser.add_argument("--response-file", type=Path)
+    parser.add_argument("--base-url", default="https://api.x.ai/v1")
+    parser.add_argument("--api-key-env", default="XAI_API_KEY")
+    parser.add_argument("--temperature", type=float, default=0.0)
+    parser.add_argument("--max-output-tokens", type=int, default=4096)
+    parser.add_argument("--reasoning-effort")
+    parser.add_argument("--timeout-seconds", type=float, default=300.0)
+    parser.add_argument("--max-retries", type=int, default=1)
+    parser.add_argument("--max-changed-fraction", type=float, default=0.25)
+    parser.add_argument("--max-abs-value", type=float, default=100.0)
+    parser.add_argument("--allow-parameter", action="append", default=None)
+    parser.add_argument("--threshold", type=float, default=0.5)
+    parser.add_argument("--input-cost-per-million", type=float)
+    parser.add_argument("--output-cost-per-million", type=float)
+    parser.add_argument("--max-total-input-tokens", type=int)
+    parser.add_argument("--max-total-output-tokens", type=int)
+    parser.add_argument("--max-cost-usd", type=float)
+    parser.add_argument("--max-runtime-seconds", type=float)
+
+
+def _client_from_args(args):
+    if args.provider == "static":
+        if args.response_file is None:
+            raise ValueError("--response-file is required for the static provider")
+        return StaticResponseClient.from_file(args.response_file, model_name=args.model)
+    return OpenAICompatibleClient(
+        base_url=args.base_url,
+        api_key_env=args.api_key_env,
+        model_name=args.model,
+        temperature=args.temperature,
+        max_output_tokens=args.max_output_tokens,
+        reasoning_effort=args.reasoning_effort,
+        timeout_seconds=args.timeout_seconds,
+        max_retries=args.max_retries,
+    )
+
+
+def _settings_from_args(args) -> HarnessSettings:
+    return HarnessSettings(
+        run_id=args.run_id,
+        max_changed_fraction=args.max_changed_fraction,
+        max_abs_value=args.max_abs_value,
+        allowed_parameters=args.allow_parameter,
+        threshold=args.threshold,
+        input_cost_per_million=args.input_cost_per_million,
+        output_cost_per_million=args.output_cost_per_million,
+        max_total_input_tokens=args.max_total_input_tokens,
+        max_total_output_tokens=args.max_total_output_tokens,
+        max_cost_usd=args.max_cost_usd,
+        max_runtime_seconds=args.max_runtime_seconds,
+    )
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -26,6 +89,28 @@ def build_parser() -> argparse.ArgumentParser:
     apply_parser.add_argument("--max-changed-fraction", type=float, default=1.0)
     apply_parser.add_argument("--max-abs-value", type=float, default=100.0)
     apply_parser.add_argument("--allow-parameter", action="append", default=None)
+
+    diagnose_parser = subparsers.add_parser(
+        "diagnose", help="build adaptation-only model diagnostics"
+    )
+    diagnose_parser.add_argument("checkpoint", type=Path)
+    diagnose_parser.add_argument("output", type=Path)
+    diagnose_parser.add_argument("--dataset-dir", type=Path, default=Path("data/master/v1"))
+    diagnose_parser.add_argument("--threshold", type=float, default=0.5)
+
+    one_shot_parser = subparsers.add_parser(
+        "one-shot", help="run one no-feedback weight-editing attempt"
+    )
+    _add_harness_arguments(one_shot_parser)
+
+    tool_parser = subparsers.add_parser(
+        "tool-assisted", help="run a bounded iterative weight-editing session"
+    )
+    _add_harness_arguments(tool_parser)
+    tool_parser.add_argument("--max-passes", type=int, default=10)
+    tool_parser.add_argument("--max-turns", type=int, default=40)
+    tool_parser.add_argument("--max-inspections", type=int, default=20)
+    tool_parser.add_argument("--resume", action="store_true")
     return parser
 
 
@@ -40,7 +125,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         }
     elif args.command == "export":
         result = export_weight_snapshot(args.checkpoint, args.output)
-    else:
+    elif args.command == "apply":
         result = apply_sparse_edit(
             args.checkpoint,
             args.edit,
@@ -48,6 +133,47 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
             allowed_parameters=args.allow_parameter,
             max_changed_fraction=args.max_changed_fraction,
             max_abs_value=args.max_abs_value,
+        )
+    elif args.command == "diagnose":
+        result = build_adaptation_diagnostics(
+            args.checkpoint, args.dataset_dir, threshold=args.threshold
+        )
+        args.output.parent.mkdir(parents=True, exist_ok=True)
+        args.output.write_text(
+            json.dumps(result, indent=2, sort_keys=True) + "\n", encoding="utf-8"
+        )
+        result = {
+            "output": str(args.output),
+            "source_checkpoint_sha256": result["source_checkpoint_sha256"],
+            "metrics": result["metrics"],
+        }
+    elif args.command == "one-shot":
+        try:
+            client = _client_from_args(args)
+        except ValueError as error:
+            parser.error(str(error))
+        result = run_one_shot(
+            args.checkpoint,
+            args.dataset_dir,
+            args.output_dir,
+            client,
+            _settings_from_args(args),
+        )
+    else:
+        try:
+            client = _client_from_args(args)
+        except ValueError as error:
+            parser.error(str(error))
+        result = run_tool_assisted(
+            args.checkpoint,
+            args.dataset_dir,
+            args.output_dir,
+            client,
+            _settings_from_args(args),
+            max_passes=args.max_passes,
+            max_turns=args.max_turns,
+            max_inspections=args.max_inspections,
+            resume=args.resume,
         )
     print(json.dumps(result, indent=2, sort_keys=True))
     return 0

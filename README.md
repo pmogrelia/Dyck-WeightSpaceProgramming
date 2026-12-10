@@ -21,9 +21,13 @@ workflow.
 - Enforced data-visibility policy and model-independent run-log schema.
 - Duplicate, contradictory-label, and split-leakage audits.
 - JSONL datasets with reproducibility manifests and quality reports.
+- One-shot and bounded tool-assisted WSP harnesses with adaptation-only
+  diagnostics, strict edit validation, resumable state, and provenance logs.
 
 The short instructions for the training owner are in
 [MODEL_HANDOFF.md](MODEL_HANDOFF.md).
+The editing workflows are documented in
+[HARNESS_GUIDE.md](HARNESS_GUIDE.md).
 
 ## Grammar
 

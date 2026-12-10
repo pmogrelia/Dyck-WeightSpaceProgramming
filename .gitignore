@@ -7,3 +7,4 @@ dist/
 *.egg-info/
 data/generated/
 docs/prds/
+artifacts/
