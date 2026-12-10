@@ -43,9 +43,16 @@ manifest = save_checkpoint(
 )
 ```
 
-The training owner chooses and records the optimizer, learning rate, epochs,
-batch size, early stopping, and seeds. Please do not change the model dimensions
-or checkpoint format without checking with the group.
+The reproducible baseline command is `scripts/lstm_train_baseline.py`. The
+training owner chooses and records the optimizer, learning rate, epochs, batch
+size, early stopping, and seeds. Please do not change the model dimensions or
+checkpoint format without checking with the group.
+
+```bash
+PYTHONPATH=src python3 scripts/lstm_train_baseline.py \
+  artifacts/baseline/seed167 \
+  --seed 167 --epochs 120 --learning-rate 0.01 --batch-size 32
+```
 
 The master data contains four invalid examples per valid example. Training must
 account for that 1:4 class ratio, for example with `pos_weight=4` in
