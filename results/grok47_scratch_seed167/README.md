@@ -35,8 +35,13 @@ score the generated model. From the repo root, with the PyTorch extra
 installed, run:
 
 ```sh
-PYTHONPATH=src python3 -m dyck.wsp_scratch_cli artifacts/repro/grok-scratch +  --run-id grok-scratch-replay --seed 167 --provider static --zero-default +  --response-file results/grok47_scratch_seed167/weight_program.json
-PYTHONPATH=src python3 scripts/evaluate.py --condition wsp_one_shot_scratch +  --wsp-run-dir artifacts/repro/grok-scratch --seed 167 --attempt replay +  --output-dir artifacts/repro/grok-scratch-test
+PYTHONPATH=src python3 -m dyck.wsp_scratch_cli artifacts/repro/grok-scratch \
+  --run-id grok-scratch-replay --seed 167 --provider static --zero-default \
+  --prompt-version framed-v1 \
+  --response-file results/grok47_scratch_seed167/weight_program.json
+PYTHONPATH=src python3 scripts/evaluate.py --condition wsp_one_shot_scratch \
+  --wsp-run-dir artifacts/repro/grok-scratch --seed 167 --attempt replay \
+  --output-dir artifacts/repro/grok-scratch-test
 ```
 
 These commands use the saved response locally. For the gradient-trained model,

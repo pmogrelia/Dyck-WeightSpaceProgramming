@@ -17,6 +17,9 @@ from .wsp_provider import EditingClient, ProviderResult, estimate_cost
 
 DENSE_PROGRAM_FORMAT_VERSION = "dense-weight-program-v1"
 ZERO_DEFAULT_PROGRAM_FORMAT_VERSION = "zero-default-weight-program-v1"
+LEGACY_SCRATCH_PROMPT = "framed-v1"
+RAW_BRACKET_SCRATCH_PROMPT = "raw-brackets-v2"
+SCRATCH_PROMPT_VERSIONS = (LEGACY_SCRATCH_PROMPT, RAW_BRACKET_SCRATCH_PROMPT)
 
 
 def _write_json(path: Path, value: Any) -> None:
@@ -56,13 +59,32 @@ def extract_unique_dense_program(text: str, *, format_version: str = DENSE_PROGR
     return programs[0]
 
 
-def build_scratch_prompt(config: LSTMAcceptorConfig, *, zero_default: bool = False) -> str:
+def build_scratch_prompt(
+    config: LSTMAcceptorConfig,
+    *,
+    zero_default: bool = False,
+    prompt_version: str = RAW_BRACKET_SCRATCH_PROMPT,
+) -> str:
     """Describe the task and architecture without exposing any trained weights."""
 
     model = LSTMAcceptor(config)
     contract = model_contract(model)
     shapes = contract["state_shapes"]
+    if prompt_version not in SCRATCH_PROMPT_VERSIONS:
+        raise ValueError(f"unsupported scratch prompt version: {prompt_version}")
+
+    raw_input = (
+        "Sequences contain only bracket tokens, with no BOS or EOS. "
+        "The classifier reads the hidden state after the final bracket."
+    )
+    legacy_prompt = prompt_version == LEGACY_SCRATCH_PROMPT
     if zero_default:
+        input_description = (
+            "Sequences include BOS and EOS. Recurrent hidden and cell states start at zero. "
+            "The classifier reads the hidden state after EOS."
+            if legacy_prompt
+            else raw_input + " Recurrent hidden and cell states start at zero."
+        )
         template = {
             "format_version": ZERO_DEFAULT_PROGRAM_FORMAT_VERSION,
             "architecture": config.architecture,
@@ -75,8 +97,7 @@ def build_scratch_prompt(config: LSTMAcceptorConfig, *, zero_default: bool = Fal
             "It is a bounded Dyck-2 binary acceptor for correctly nested, matching round and square brackets. "
             "Its final logit is >= 0 for valid and < 0 for invalid. "
             "Token IDs are <pad>=0, <bos>=1, <eos>=2, (=3, )=4, [=5, ]=6. "
-            "Sequences include BOS and EOS. Recurrent hidden and cell states start at zero. The classifier "
-            "reads the hidden state after EOS. PyTorch concatenates gate rows in i, f, g, o order. "
+            f"{input_description} PyTorch concatenates gate rows in i, f, g, o order. "
             "The input, forget, and output gates use sigmoid and the cell proposal uses tanh. "
             "No source checkpoint, examples, tools, training, feedback, or second response is available.\n\n"
             "Return one JSON object using the template below. Explicitly declare default_value as 0. "
@@ -97,7 +118,7 @@ def build_scratch_prompt(config: LSTMAcceptorConfig, *, zero_default: bool = Fal
     return """You are writing every weight of a small neural network from scratch in one response.
 
 TASK
-Create a binary acceptor for bounded Dyck-2 strings. A positive final logit means valid. A string is valid only when round and square brackets are properly nested, matched, and completely closed. Token IDs are <pad>=0, <bos>=1, <eos>=2, (=3, )=4, [=5, ]=6. Inputs include <bos> and <eos>.
+Create a binary acceptor for bounded Dyck-2 strings. A positive final logit means valid. A string is valid only when round and square brackets are properly nested, matched, and completely closed. Token IDs are <pad>=0, <bos>=1, <eos>=2, (=3, )=4, [=5, ]=6. {input_description}
 
 MODEL
 The fixed target is a one-layer unidirectional PyTorch LSTM. It embeds each token, consumes the complete packed sequence, takes the final hidden state, and applies a one-output linear classifier. PyTorch gate rows are concatenated in i, f, g, o order. The LSTM equations use sigmoid input/forget/output gates and tanh cell candidates. The architecture contract is supplied below.
@@ -115,6 +136,7 @@ ARCHITECTURE CONTRACT (JSON)
 {contract}
 """.format(
         architecture=config.architecture,
+        input_description="Inputs include <bos> and <eos>." if legacy_prompt else raw_input,
         tensor_schema=json.dumps(tensor_schema, sort_keys=True, separators=(",", ":")),
         contract=json.dumps(contract, sort_keys=True, separators=(",", ":")),
     )
@@ -220,10 +242,13 @@ class ScratchHarnessSettings:
     max_cost_usd: Optional[float] = None
     max_runtime_seconds: Optional[float] = None
     zero_default: bool = False
+    prompt_version: str = RAW_BRACKET_SCRATCH_PROMPT
 
     def validate(self) -> None:
         if not self.run_id:
             raise ValueError("run_id is required")
+        if self.prompt_version not in SCRATCH_PROMPT_VERSIONS:
+            raise ValueError(f"unsupported scratch prompt version: {self.prompt_version}")
         if self.max_abs_value <= 0:
             raise ValueError("max_abs_value must be positive")
         for name, value in (
@@ -262,6 +287,7 @@ def run_scratch_one_shot(
         "condition": "one_shot_scratch_wsp",
         "model_config": asdict(config),
         "program_format": format_version,
+        "prompt_version": settings.prompt_version,
         "provider": client.provider_name,
         "provider_configuration": client.configuration(),
         "run_id": settings.run_id,
@@ -275,7 +301,9 @@ def run_scratch_one_shot(
         "max_runtime_seconds": settings.max_runtime_seconds,
     }
     _write_json(output_dir / "configuration.json", configuration)
-    prompt = build_scratch_prompt(config, zero_default=settings.zero_default)
+    prompt = build_scratch_prompt(
+        config, zero_default=settings.zero_default, prompt_version=settings.prompt_version
+    )
     prompt_path = output_dir / "prompt.txt"
     prompt_path.write_text(prompt, encoding="utf-8")
     result: Optional[ProviderResult] = None

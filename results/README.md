@@ -2,11 +2,12 @@
 
 ## Start here
 
-- [Grok from scratch vs. gradient training](grok47_scratch_seed167/README.md)
-  shows the main result, explains the setup, and includes the generated weights
-  and instructions for scoring them locally.
-- [Scratch follow-up results](scratch_followups/README.md) compares the scored
-  Grok and Astra models and records the outcome of each additional attempt.
+- [Final test comparison](final_comparison/README.md) has the figure, scores,
+  saved scratch programs, and gradient fine-tune from the shared repair baseline.
+- [Original Grok scratch result](grok47_scratch_seed167/README.md) documents
+  the first successful Grok run and its errors by depth and corruption type.
+- [Original scratch follow-ups](scratch_followups/README.md) records the
+  outcomes before the prompt was corrected.
 - [Grok and Astra repair](repair_comparison/README.md) compares completed
   seed-167 repairs with the original trained LSTM and shows which runs
   finished for seeds 168 and 169.
@@ -16,9 +17,9 @@ scored **81.35%** balanced accuracy. Grok's one-shot repair scored **81.05%**,
 and Grok's from-scratch LSTM scored **99.80%**. The scratch result comes from one
 successful attempt. [Detailed scores and intervals](grok47_scratch_seed167/tables.md)
 
-## What remains
+## Coverage
 
-The conventional fine-tuning comparison is pending. The three original LSTM
-baselines have been trained and evaluated. Some later repair runs exhausted
-their budgets, so the repair results do not form a complete three-seed
-comparison. [Experiment status](../EXPERIMENT_STATUS.md)
+The three original LSTM baselines were trained and evaluated. The matched
+fine-tuning and the complete repair comparison use seed 167. The per-seed
+repair tables identify the additional completed and budget-limited attempts.
+[Experiment status](../EXPERIMENT_STATUS.md)

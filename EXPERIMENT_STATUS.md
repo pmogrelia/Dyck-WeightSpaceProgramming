@@ -145,10 +145,39 @@ Last updated: December 10, 2026
   checkpoint or data. No two requests were run concurrently.
 - [Published follow-up results and graph](results/scratch_followups/README.md)
 
-## Remaining experiment work
+### GPT-6 Astra scratch rerun with raw brackets — seed 167
 
-- Decide whether to run another independent one-shot repair attempt. Do not
-  impose a minimum edit count after seeing attempt 02; that would change the
-  protocol in response to the result.
-- Add completed conditions to the final aggregate tables, figures, and paper
-  discussion. Report failed and interrupted attempts rather than deleting them.
+Astra generated a fresh checkpoint in one response using `raw-brackets-v2`.
+The corrected prompt describes the raw bracket sequences the evaluator
+actually sends. The original `framed-v1` prompt and its 50% scores are
+preserved. The architecture, provider settings, and four V1 test splits
+matched the original Astra run. This follow-up ran Astra only.
+
+| Test split | Original balanced accuracy | Corrected balanced accuracy |
+|---|---:|---:|
+| In-distribution | 50.00% | 99.11% |
+| Deeper nesting | 50.00% | 92.34% |
+| Longer strings | 50.00% | 99.51% |
+| Deeper and longer | 50.00% | 96.09% |
+
+The new checkpoint classified 1,655 of 1,750 strings correctly and accepted
+all 350 valid strings. Closing-order swaps remained the main weakness.
+On the deeper-nesting split it rejected 38.75% of those swaps. The provider
+run took 2 minutes 17 seconds at an estimated cost of $0.20.
+
+- Generation and prompt: `artifacts/wsp/scratch_one_shot/astra_seed167_raw_brackets_attempt01/`
+- Test metrics and predictions: `artifacts/evaluation/test/wsp_one_shot_scratch_astra_seed167_raw_brackets_attempt01/`
+
+### Matched gradient fine-tuning — seed 167
+
+The original gradient fine-tuning artifact records a different source
+checkpoint hash. We repeated the same five-epoch Adam recipe using the exact
+original LSTM checkpoint used by the repair harnesses. It scored 100.00%,
+82.66%, 97.46%, and 79.69% balanced accuracy on the four test splits.
+[Comparison, checkpoints, and run provenance](results/final_comparison/README.md)
+
+## Paper write-up
+
+Use the final comparison for the seed-167 results and the per-seed repair
+coverage table for the additional attempts. The failed and exploratory runs
+remain in the attempt history.

@@ -1,5 +1,9 @@
 # Scratch follow-ups
 
+These runs used the original prompt. The
+[final test comparison](../final_comparison/README.md) documents the
+corrected prompt and follow-up results.
+
 The original Grok model got 1,748 of 1,750 V1 test examples correct. Two later
 Grok attempts produced no checkpoint. Astra produced a valid checkpoint and
 rejected every test example, yielding 50% balanced accuracy.

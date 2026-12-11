@@ -6,7 +6,12 @@ from pathlib import Path
 from typing import Optional, Sequence
 
 from .wsp_provider import OpenAICompatibleClient, StaticResponseClient, XAIResponsesClient
-from .wsp_scratch_harness import ScratchHarnessSettings, run_scratch_one_shot
+from .wsp_scratch_harness import (
+    RAW_BRACKET_SCRATCH_PROMPT,
+    SCRATCH_PROMPT_VERSIONS,
+    ScratchHarnessSettings,
+    run_scratch_one_shot,
+)
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -40,6 +45,9 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--max-runtime-seconds", type=float)
     parser.add_argument("--zero-default", action="store_true",
                         help="use the zero-default scratch program format")
+    parser.add_argument(
+        "--prompt-version", choices=SCRATCH_PROMPT_VERSIONS, default=RAW_BRACKET_SCRATCH_PROMPT
+    )
     return parser
 
 
@@ -79,6 +87,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
             max_cost_usd=args.max_cost_usd,
             max_runtime_seconds=args.max_runtime_seconds,
             zero_default=args.zero_default,
+            prompt_version=args.prompt_version,
         ),
     )
     print(json.dumps(result, indent=2, sort_keys=True))

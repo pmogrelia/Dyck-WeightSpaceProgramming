@@ -1,0 +1,65 @@
+# Dyck-2 test comparison
+
+This comparison uses the same 1,750 held-out V1 examples and the same decision
+threshold for every row. The seed-167 baseline, gradient fine-tuning, and
+weight repairs share the exact same starting checkpoint. Scratch runs write
+a new parameter state for the same 2,163-parameter LSTM architecture.
+
+![Balanced accuracy and closing-order rejection by test split](test_comparison.png)
+
+- [Scores and paired 95% bootstrap intervals](scores.csv)
+- [Checkpoint, dataset, and run provenance](provenance.json)
+- [Repair results by editor and seed](../repair_comparison/README.md)
+- [Original scratch results and attempt history](../scratch_followups/README.md)
+
+## The comparison
+
+The matched gradient fine-tune improved balanced accuracy on deeper-only and
+longer-only strings and fell from 81.35% to 79.69% on the combined split. The
+seed-167 one-shot and V1 repairs made the same predictions across both
+editors. Their combined-split score was 81.05%. The V3 repairs also scored
+slightly below the original baseline on that split.
+
+Astra's corrected scratch run reached 96.09% balanced accuracy on the
+combined split, with 68.75% closing-order rejection. It accepted every valid
+test string. Its remaining errors were closing-order swaps. This distinction
+matters because the bracket-count reference reaches 87.50% balanced accuracy
+on every split while missing every closing-order swap.
+
+## Prompt versions
+
+The [original prompt](original_framed_prompt.txt) told the editor to expect
+start and end tokens. The evaluator used bracket-only sequences. The
+[corrected prompt](raw_brackets_prompt.txt) describes those actual inputs.
+We preserve the original results and label each run by prompt version. The
+correction was made after observing the original runs, so the corrected
+runs are follow-up evidence on the same test set. No test examples or scores
+were included in the corrected prompt. One-shot outputs can vary between
+requests, and the bootstrap intervals capture test-set uncertainty for the
+saved checkpoints.
+
+## Reproduce the new results
+
+From the repo root, install the PyTorch model extra and use fresh output
+directories. These commands run locally with the saved weights.
+
+```sh
+python3 -m pip install -e '.[model]'
+
+dyck-wsp-scratch artifacts/repro/astra-raw \
+  --run-id astra-raw-replay --seed 167 --provider static --zero-default \
+  --response-file results/final_comparison/astra_weight_program.json
+
+python3 scripts/evaluate.py --condition wsp_one_shot_scratch \
+  --wsp-run-dir artifacts/repro/astra-raw --seed 167 --attempt astra-raw-replay \
+  --output-dir artifacts/repro/astra-raw-test
+
+python3 scripts/evaluate.py --condition fine_tuned --seed 167 \
+  --checkpoint results/final_comparison/fine_tuned/fine_tuned.pt \
+  --baseline-checkpoint results/final_comparison/baseline/baseline.pt \
+  --output-dir artifacts/repro/fine-tuned-test
+```
+
+The [matched fine-tuning log](fine_tuned/training_log.json) records the source
+hash and hyperparameters. The [earlier gradient artifact](../gradient_fine_tuning_seed167/README.md)
+records a different source checkpoint hash and stays in its original directory.

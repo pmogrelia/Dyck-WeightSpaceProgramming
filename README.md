@@ -36,7 +36,8 @@ The from-scratch workflow is documented independently in
 ## Results
 
 Start with the [results overview](results/README.md) for the trained-LSTM
-baseline, Grok's from-scratch model, and the Grok and Astra repair comparisons.
+baseline, gradient fine-tuning, and the Grok and Astra scratch and repair
+comparisons.
 
 ## Grammar
 

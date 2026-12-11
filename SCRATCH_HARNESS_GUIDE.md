@@ -14,6 +14,13 @@ provides indexed nonzero values for each named tensor in
 `zero-default-weight-program-v1`. Both formats construct the complete
 state dictionary before saving `generated_checkpoint.pt`.
 
+The default prompt, `raw-brackets-v2`, describes the evaluator's inputs.
+Each sequence contains only brackets, and the classifier reads the hidden
+state after the final bracket. The archived `framed-v1` prompt described
+start and end tokens. Select it with `--prompt-version framed-v1` to
+reproduce the original request. Each new run records the selected version
+in `configuration.json` and saves the full text in `prompt.txt`.
+
 ## Live run
 
 Keep `XAI_API_KEY` in a local `.env` file and load it into the shell. Run
@@ -34,6 +41,7 @@ dyck-wsp-scratch \
   --timeout-seconds 300 \
   --max-retries 0 \
   --zero-default \
+  --prompt-version framed-v1 \
   --input-cost-per-million 2 \
   --output-cost-per-million 6 \
   --max-total-input-tokens 10000 \

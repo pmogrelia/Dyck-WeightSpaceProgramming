@@ -53,6 +53,22 @@ class WSPScratchHarnessTests(unittest.TestCase):
         self.assertNotIn("source_checkpoint_sha256", prompt)
         self.assertNotIn("ADAPTATION DIAGNOSTICS", prompt)
 
+    def test_scratch_prompt_versions_describe_their_input_framing(self):
+        config = LSTMAcceptor().config
+        for zero_default in (False, True):
+            with self.subTest(zero_default=zero_default):
+                prompt = build_scratch_prompt(config, zero_default=zero_default)
+                self.assertIn("no BOS or EOS", prompt)
+                self.assertIn("after the final bracket", prompt)
+                legacy = build_scratch_prompt(
+                    config, zero_default=zero_default, prompt_version="framed-v1"
+                )
+                self.assertIn(
+                    "Sequences include BOS and EOS" if zero_default
+                    else "Inputs include <bos> and <eos>",
+                    legacy,
+                )
+
     def test_one_shot_materializes_every_weight_without_source_checkpoint(self):
         output = self.root / "scratch"
         client = StaticResponseClient([json.dumps(self.dense_program())])
@@ -69,6 +85,7 @@ class WSPScratchHarnessTests(unittest.TestCase):
         record = json.loads((output / "run_record.json").read_text())
         self.assertEqual(record["condition"], "weight_generated")
         self.assertEqual(record["visible_splits"], [])
+        self.assertEqual(record["configuration"]["prompt_version"], "raw-brackets-v2")
 
     def test_missing_tensor_is_rejected_and_preserved(self):
         program = self.dense_program()

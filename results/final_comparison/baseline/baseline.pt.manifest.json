@@ -1,0 +1,61 @@
+{
+  "architecture": "lstm_acceptor_hewitt2020_v1",
+  "checkpoint_sha256": "ba389c2a2eed2a12ca40025280425704fbc051b1af01f27e687d933052b25f81",
+  "config": {
+    "architecture": "lstm_acceptor_hewitt2020_v1",
+    "bidirectional": false,
+    "bracket_types": 2,
+    "embedding_dim": 14,
+    "hidden_dim": 16,
+    "inspiration": "Hewitt et al. 2020, EMNLP 2020, ACL 2020.emnlp-main.156",
+    "maximum_evaluated_depth": 8,
+    "num_layers": 1,
+    "objective": "binary_acceptor",
+    "padding_id": 0,
+    "vocab_size": 7
+  },
+  "format_version": "dyck-acceptor-checkpoint-v1",
+  "metadata": {
+    "batch_size": 32,
+    "condition": "baseline",
+    "dataset_manifest_sha256": "72180ab8110ad7125636f0b542425b81dda5c49a47b7c5b515dceac29eae051b",
+    "epochs": 120,
+    "learning_rate": 0.01,
+    "loss": "BCEWithLogitsLoss",
+    "optimizer": "Adam",
+    "positive_class_weight": 4.0,
+    "seed": 167,
+    "stage": "initial_training",
+    "visible_splits": [
+      "base_train"
+    ]
+  },
+  "parameter_count": 2163,
+  "state_shapes": {
+    "classifier.bias": [
+      1
+    ],
+    "classifier.weight": [
+      1,
+      16
+    ],
+    "embedding.weight": [
+      7,
+      14
+    ],
+    "lstm.bias_hh_l0": [
+      64
+    ],
+    "lstm.bias_ih_l0": [
+      64
+    ],
+    "lstm.weight_hh_l0": [
+      64,
+      16
+    ],
+    "lstm.weight_ih_l0": [
+      64,
+      14
+    ]
+  }
+}

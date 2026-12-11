@@ -1,0 +1,136 @@
+{
+  "Astra one-shot repair": {
+    "attempt": "attempt01",
+    "checkpoint_sha256": "310d334d81cfe1ee74a657dfe0e5b3655c360824914515b789f461372a7574e5",
+    "condition": "wsp_one_shot",
+    "dataset_manifest_sha256": "72180ab8110ad7125636f0b542425b81dda5c49a47b7c5b515dceac29eae051b",
+    "evaluator_version": "dyck-evaluation-v1",
+    "seed": 167,
+    "source_checkpoint_sha256": "ba389c2a2eed2a12ca40025280425704fbc051b1af01f27e687d933052b25f81",
+    "threshold": 0.5
+  },
+  "Astra scratch (corrected)": {
+    "attempt": "raw-brackets-v2-attempt01",
+    "checkpoint_sha256": "1f6538128ca75242cafa7953ff229164976fda3aebfda36297ea1b45c74f1a63",
+    "condition": "wsp_one_shot_scratch",
+    "dataset_manifest_sha256": "72180ab8110ad7125636f0b542425b81dda5c49a47b7c5b515dceac29eae051b",
+    "estimated_cost_usd": 0.2002,
+    "evaluator_version": "dyck-evaluation-v1",
+    "prompt_version": "raw-brackets-v2",
+    "provider": "gpt-6-astra",
+    "runtime_seconds": 137.053023333,
+    "seed": 167,
+    "source_checkpoint_sha256": null,
+    "threshold": 0.5
+  },
+  "Astra scratch (original)": {
+    "attempt": "astra-attempt01",
+    "checkpoint_sha256": "fa8719a4fdb46a546e48e2b01d3e1d05bf30eea3046709436de40b26c634d733",
+    "condition": "wsp_one_shot_scratch",
+    "dataset_manifest_sha256": "72180ab8110ad7125636f0b542425b81dda5c49a47b7c5b515dceac29eae051b",
+    "evaluator_version": "dyck-evaluation-v1",
+    "seed": 167,
+    "source_checkpoint_sha256": null,
+    "threshold": 0.5
+  },
+  "Astra tool-assisted V1": {
+    "attempt": "attempt01",
+    "checkpoint_sha256": "2ac69c21d355eabdea4b3ee5dcf122d1cf9d81ff33fd7d787a4f970d704cd878",
+    "condition": "wsp_tool_assisted",
+    "dataset_manifest_sha256": "72180ab8110ad7125636f0b542425b81dda5c49a47b7c5b515dceac29eae051b",
+    "evaluator_version": "dyck-evaluation-v1",
+    "seed": 167,
+    "source_checkpoint_sha256": "ba389c2a2eed2a12ca40025280425704fbc051b1af01f27e687d933052b25f81",
+    "threshold": 0.5
+  },
+  "Astra tool-assisted V3": {
+    "attempt": "attempt01",
+    "checkpoint_sha256": "d74aa87ef47be3a83352ab9e6b186e79ad6646e014f893d08972c6b427cc877d",
+    "condition": "wsp_tool_assisted_v3",
+    "dataset_manifest_sha256": "72180ab8110ad7125636f0b542425b81dda5c49a47b7c5b515dceac29eae051b",
+    "evaluator_version": "dyck-evaluation-v1",
+    "seed": 167,
+    "source_checkpoint_sha256": "ba389c2a2eed2a12ca40025280425704fbc051b1af01f27e687d933052b25f81",
+    "threshold": 0.5
+  },
+  "Bracket-count reference": {
+    "attempt": null,
+    "checkpoint_sha256": null,
+    "condition": "reference:shallow_rule",
+    "dataset_manifest_sha256": "72180ab8110ad7125636f0b542425b81dda5c49a47b7c5b515dceac29eae051b",
+    "evaluator_version": "dyck-evaluation-v1",
+    "seed": null,
+    "source_checkpoint_sha256": null,
+    "threshold": 0.5
+  },
+  "Gradient fine-tuning": {
+    "attempt": null,
+    "checkpoint_sha256": "a409f87aa0d167e9f3b125505fc364a1752609c8da017f24f5c11889d0d05451",
+    "condition": "fine_tuned",
+    "dataset_manifest_sha256": "72180ab8110ad7125636f0b542425b81dda5c49a47b7c5b515dceac29eae051b",
+    "evaluator_version": "dyck-evaluation-v1",
+    "seed": 167,
+    "source_checkpoint_sha256": "ba389c2a2eed2a12ca40025280425704fbc051b1af01f27e687d933052b25f81",
+    "threshold": 0.5
+  },
+  "Grok one-shot repair": {
+    "attempt": "grok47-attempt02",
+    "checkpoint_sha256": "37e34a23cd25e523e88a68efe05fe7c8d503600fb570cc51de641f8394f4dae2",
+    "condition": "wsp_one_shot",
+    "dataset_manifest_sha256": "72180ab8110ad7125636f0b542425b81dda5c49a47b7c5b515dceac29eae051b",
+    "evaluator_version": "dyck-evaluation-v1",
+    "seed": 167,
+    "source_checkpoint_sha256": "ba389c2a2eed2a12ca40025280425704fbc051b1af01f27e687d933052b25f81",
+    "threshold": 0.5
+  },
+  "Grok scratch (original)": {
+    "attempt": "attempt04",
+    "checkpoint_sha256": "869e294748a7ab1015ca4b1945287aa732ef88b26b5c8726b4ec96236fc387fb",
+    "condition": "wsp_one_shot_scratch",
+    "dataset_manifest_sha256": "72180ab8110ad7125636f0b542425b81dda5c49a47b7c5b515dceac29eae051b",
+    "evaluator_version": "dyck-evaluation-v1",
+    "seed": 167,
+    "source_checkpoint_sha256": null,
+    "threshold": 0.5
+  },
+  "Grok tool-assisted V1": {
+    "attempt": "attempt03",
+    "checkpoint_sha256": "7700d1b4686037f266cd4d88e9bcb699f6c0e3e5f401b3af35ebcdaf525a94f3",
+    "condition": "wsp_tool_assisted",
+    "dataset_manifest_sha256": "72180ab8110ad7125636f0b542425b81dda5c49a47b7c5b515dceac29eae051b",
+    "evaluator_version": "dyck-evaluation-v1",
+    "seed": 167,
+    "source_checkpoint_sha256": "ba389c2a2eed2a12ca40025280425704fbc051b1af01f27e687d933052b25f81",
+    "threshold": 0.5
+  },
+  "Grok tool-assisted V3": {
+    "attempt": "grok47-attempt01",
+    "checkpoint_sha256": "70ff6dbfc230e667db66304d5538b142b0fbd848f47188555beee95ceacf1219",
+    "condition": "wsp_tool_assisted_v3",
+    "dataset_manifest_sha256": "72180ab8110ad7125636f0b542425b81dda5c49a47b7c5b515dceac29eae051b",
+    "evaluator_version": "dyck-evaluation-v1",
+    "seed": 167,
+    "source_checkpoint_sha256": "ba389c2a2eed2a12ca40025280425704fbc051b1af01f27e687d933052b25f81",
+    "threshold": 0.5
+  },
+  "Stack oracle": {
+    "attempt": null,
+    "checkpoint_sha256": null,
+    "condition": "reference:oracle",
+    "dataset_manifest_sha256": "72180ab8110ad7125636f0b542425b81dda5c49a47b7c5b515dceac29eae051b",
+    "evaluator_version": "dyck-evaluation-v1",
+    "seed": null,
+    "source_checkpoint_sha256": null,
+    "threshold": 0.5
+  },
+  "Trained LSTM": {
+    "attempt": null,
+    "checkpoint_sha256": "ba389c2a2eed2a12ca40025280425704fbc051b1af01f27e687d933052b25f81",
+    "condition": "baseline",
+    "dataset_manifest_sha256": "72180ab8110ad7125636f0b542425b81dda5c49a47b7c5b515dceac29eae051b",
+    "evaluator_version": "dyck-evaluation-v1",
+    "seed": 167,
+    "source_checkpoint_sha256": null,
+    "threshold": 0.5
+  }
+}
