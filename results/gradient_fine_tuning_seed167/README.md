@@ -1,0 +1,3 @@
+# Seed 167 gradient fine-tuning
+
+We produced the gradient-based comparison checkpoint by loading the seed 167 Dyck-2 LSTM baseline selected at epoch 116 and continuing training on the frozen adaptation split. The adaptation split contained 135 sequences (27 valid and 108 invalid). We ran `scripts/lstm_fine_tune.py` for five epochs with Adam, a learning rate of 0.001, a batch size of 32, and binary cross-entropy with logits using a positive-class weight of 4.0. The resulting `fine_tuned.pt` contains the weights after the fifth epoch. The checkpoint manifest and training log record the source checkpoint and dataset manifest SHA-256 hashes, and the log includes the mean training loss for each epoch. The held-out test splits were reserved for final evaluation.
