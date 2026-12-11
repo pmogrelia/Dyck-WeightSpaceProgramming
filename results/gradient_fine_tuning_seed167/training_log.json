@@ -1,0 +1,43 @@
+{
+  "adaptation_class_counts": {
+    "invalid": 108,
+    "valid": 27
+  },
+  "batch_size": 32,
+  "condition": "fine_tuned",
+  "dataset_manifest_sha256": "72180ab8110ad7125636f0b542425b81dda5c49a47b7c5b515dceac29eae051b",
+  "epochs": 5,
+  "history": [
+    {
+      "epoch": 1,
+      "mean_training_loss": 0.04113826081857378
+    },
+    {
+      "epoch": 2,
+      "mean_training_loss": 0.005213438764352489
+    },
+    {
+      "epoch": 3,
+      "mean_training_loss": 0.004595009961027514
+    },
+    {
+      "epoch": 4,
+      "mean_training_loss": 0.003572768283818193
+    },
+    {
+      "epoch": 5,
+      "mean_training_loss": 0.0030314332588912093
+    }
+  ],
+  "learning_rate": 0.001,
+  "loss": "BCEWithLogitsLoss",
+  "optimizer": "Adam",
+  "output_checkpoint_sha256": "bb3eef858b433ca773fdda8f983672864058d85be1e88feeb03ca9c959258112",
+  "positive_class_weight": 4.0,
+  "seed": 167,
+  "source_checkpoint_sha256": "17d3bd8d51b63800c07bf7877d9719ced3ef44fb17372aedc59b8c9e51ec5d65",
+  "stage": "fine_tuning",
+  "visible_splits": [
+    "adaptation"
+  ]
+}
