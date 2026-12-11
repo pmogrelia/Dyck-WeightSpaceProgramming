@@ -1,0 +1,13 @@
+{
+  "run_id": "grok47-scratch-seed167-raw-brackets-attempt01",
+  "provider": "xai-responses",
+  "model": "grok-4.7",
+  "reasoning_effort": "low",
+  "prompt_version": "raw-brackets-v2",
+  "program_format": "zero-default-weight-program-v1",
+  "seed_label": 167,
+  "runtime_budget_seconds": 1200,
+  "estimated_cost_usd": null,
+  "output_checkpoint_sha256": null,
+  "status": "interrupted_at_runtime_budget"
+}

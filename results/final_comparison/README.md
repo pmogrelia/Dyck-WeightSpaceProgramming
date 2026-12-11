@@ -63,3 +63,10 @@ python3 scripts/evaluate.py --condition fine_tuned --seed 167 \
 The [matched fine-tuning log](fine_tuned/training_log.json) records the source
 hash and hyperparameters. The [earlier gradient artifact](../gradient_fine_tuning_seed167/README.md)
 records a different source checkpoint hash and stays in its original directory.
+
+## Corrected Grok attempt
+
+Grok 4.7 received the same corrected prompt text as Astra. The stream was
+still producing reasoning events at the 20-minute budget, so we closed it.
+It yielded no checkpoint to score. Grok's scored scratch result in the
+CSV comes from the original prompt. [Attempt record](grok_scratch_attempt.json)

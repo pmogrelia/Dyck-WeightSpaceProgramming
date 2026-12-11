@@ -168,6 +168,13 @@ run took 2 minutes 17 seconds at an estimated cost of $0.20.
 - Generation and prompt: `artifacts/wsp/scratch_one_shot/astra_seed167_raw_brackets_attempt01/`
 - Test metrics and predictions: `artifacts/evaluation/test/wsp_one_shot_scratch_astra_seed167_raw_brackets_attempt01/`
 
+### Grok 4.7 scratch rerun with raw brackets — seed 167
+
+One streamed attempt used the exact same corrected user prompt as Astra's
+rerun. We closed the stream at the 20-minute budget while it was still
+emitting reasoning events. There was no completed response or checkpoint
+to evaluate. [Attempt record](results/final_comparison/grok_scratch_attempt.json)
+
 ### Matched gradient fine-tuning — seed 167
 
 The original gradient fine-tuning artifact records a different source
