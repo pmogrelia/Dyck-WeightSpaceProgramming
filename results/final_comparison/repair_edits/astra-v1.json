@@ -1,0 +1,16 @@
+{
+  "edits": [
+    {
+      "parameter": "classifier.bias",
+      "updates": [
+        {
+          "flat_index": 0,
+          "new_value": -0.4718592897322845
+        }
+      ]
+    }
+  ],
+  "format_version": "sparse-weight-edit-v1",
+  "rationale": "Change only the classifier bias, leaving embeddings, recurrent dynamics, and feature weights untouched. The highest supplied negative logit is 0.48751685 and the lowest positive logit is 0.59942579. Subtracting their midpoint, 0.54347132, from the bias should correct the sole false positive while preserving every currently correct adaptation prediction, with approximately 0.05595 logit margin on both boundary examples. This is a direct arithmetic edit without gradients, optimization, or loss fitting.",
+  "source_checkpoint_sha256": "ba389c2a2eed2a12ca40025280425704fbc051b1af01f27e687d933052b25f81"
+}

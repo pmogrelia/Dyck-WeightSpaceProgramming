@@ -30,25 +30,25 @@ the corresponding stage and split. It encodes tokens as IDs, maps validity to
 token IDs and use the label as the training target. See the
 [model handoff](../MODEL_HANDOFF.md) for an example.
 
-## Agreed matched-pair evaluation
+## Evaluation and regeneration
 
-Join predictions to the frozen records by `example_id`, then use `pair_id` to
-match each valid source to its four invalid variants. Each group contributes
-one comparison per `corruption_type`. Set and record the decision threshold
-using validation before scoring any held-out test split.
+The published evaluator uses a fixed threshold of 0.5. Join predictions by
+`example_id` and use `pair_id` to match each source and its corruptions.
+Closing-order rejection counts invalid closing-order examples that the model
+rejects. The separate pair-group metric requires all five predictions in a
+group to be correct. [Evaluation protocol](../evaluation_protocol.md)
 
-A comparison is correct only when the model accepts the valid source and
-rejects the matched invalid variant. For example, accepting both `([])` and
-`([)]` gets one of the two individual predictions right and scores zero for
-the closing-order comparison.
+The frozen release is already included. To regenerate a copy locally, run:
 
-For each test split and corruption type, report the number of correct
-comparisons divided by the number of comparisons. For each test split, also
-report balanced accuracy across individual strings, calculated as the mean
-of valid recall and invalid recall. The counts table below gives the expected
-denominator per corruption type in the Groups column.
+```sh
+generate-dyck-dataset --config configs/master_dataset_v1.json \
+  --output-dir data/generated/master-v1
+```
 
-## Paper draft — Dataset
+Compare its record checksum with the published manifest. Evaluation of the
+paper results uses the versioned directory and its original manifest.
+
+## Dataset construction
 
 Dyck-2 consists of well-formed sequences over two bracket types, parentheses
 and square brackets. A closing bracket must match the most recent unmatched
@@ -71,7 +71,7 @@ with reference depth 1–4 and length 4–16 by deterministic hash to base
 training, adaptation, validation, or in-distribution testing, using target
 fractions of 65%, 15%, 10%, and 10%. Base training fits the starting model,
 adaptation supplies examples for fine-tuning and weight editing, and validation
-supports model selection and threshold calibration. We reserved depths 5–8,
+supports model selection during development. We reserved depths 5–8,
 lengths 18–24, and their intersection for depth-only, length-only, and combined
 generalization tests, respectively, with each single-axis test staying within
 the training range on the other axis. All test splits are reserved for final

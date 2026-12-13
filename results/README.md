@@ -4,6 +4,8 @@
 
 - [Final test comparison](final_comparison/README.md) has the figure, scores,
   saved scratch programs, and gradient fine-tune from the shared repair baseline.
+- [Replay the comparison locally](../README.md#reproduce-the-paper-results)
+  with the saved checkpoint, repair edits, and scratch programs.
 - [Original Grok scratch result](grok47_scratch_seed167/README.md) documents
   the first successful Grok run and its errors by depth and corruption type.
 - [Original scratch follow-ups](scratch_followups/README.md) records the

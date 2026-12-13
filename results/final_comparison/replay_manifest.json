@@ -1,0 +1,327 @@
+{
+  "seed": 167,
+  "baseline_checkpoint": "baseline/baseline.pt",
+  "runs": [
+    {
+      "label": "Trained LSTM",
+      "id": "baseline",
+      "condition": "baseline",
+      "checkpoint": "baseline/baseline.pt"
+    },
+    {
+      "label": "Gradient fine-tuning",
+      "id": "fine-tuned",
+      "condition": "fine_tuned",
+      "checkpoint": "fine_tuned/fine_tuned.pt"
+    },
+    {
+      "label": "Grok one-shot repair",
+      "id": "grok-one-shot",
+      "condition": "wsp_one_shot",
+      "repair_edit": "repair_edits/grok-one-shot.json",
+      "original_run": {
+        "editing_model": "grok-4.7",
+        "editing_provider": "openai-compatible",
+        "input_tokens": 40436,
+        "output_tokens": 158,
+        "cost_usd": 0.08182,
+        "runtime_seconds": 70.852950083,
+        "changed_parameter_count": 1,
+        "edit_sha256": "d305b44dddb76abdee5d5b985939bcc4ce9c3314b36a9966ee00a9570ddaead9",
+        "settings": {
+          "max_abs_value": 100.0,
+          "max_changed_fraction": 0.25,
+          "max_runtime_seconds": 300.0,
+          "max_total_input_tokens": 200000,
+          "max_total_output_tokens": 4096,
+          "max_cost_usd": 1.0,
+          "reasoning_effort": "high",
+          "max_output_tokens": 4096,
+          "temperature": 0.0,
+          "timeout_seconds": 300.0,
+          "max_retries": 1
+        }
+      }
+    },
+    {
+      "label": "Astra one-shot repair",
+      "id": "astra-one-shot",
+      "condition": "wsp_one_shot",
+      "repair_edit": "repair_edits/astra-one-shot.json",
+      "original_run": {
+        "editing_model": "gpt-6-astra",
+        "editing_provider": "openai-responses",
+        "input_tokens": 38166,
+        "output_tokens": 397,
+        "cost_usd": 0.40151,
+        "runtime_seconds": 11.59947925,
+        "changed_parameter_count": 1,
+        "edit_sha256": "04a923814e07866cff2cf856937c2435e3f1d491369ede0e0f511b40fbe3b585",
+        "settings": {
+          "max_abs_value": 100.0,
+          "max_changed_fraction": 0.25,
+          "max_runtime_seconds": 300,
+          "max_total_input_tokens": 200000,
+          "max_total_output_tokens": 4096,
+          "max_cost_usd": 3,
+          "reasoning_effort": "high",
+          "max_output_tokens": 4096,
+          "temperature": null,
+          "timeout_seconds": 300,
+          "max_retries": 0,
+          "stream": true
+        }
+      }
+    },
+    {
+      "label": "Grok tool-assisted V1",
+      "id": "grok-v1",
+      "condition": "wsp_tool_assisted",
+      "repair_edit": "repair_edits/grok-v1.json",
+      "original_run": {
+        "editing_model": "grok-4.7",
+        "editing_provider": "xai-responses",
+        "input_tokens": 1606255,
+        "output_tokens": 28729,
+        "cost_usd": 3.3848839999999996,
+        "runtime_seconds": 364.4885472059999,
+        "passes_used": 1,
+        "turns_used": 25,
+        "changed_parameter_count": 1,
+        "edit_sha256": "2a5995ff67294d748df38dc26fb1ebbf3e426907b4a1db35b02555d223b7b785",
+        "settings": {
+          "max_abs_value": 100.0,
+          "max_changed_fraction": 0.25,
+          "max_runtime_seconds": 1800.0,
+          "max_total_input_tokens": 2500000,
+          "max_total_output_tokens": 100000,
+          "max_cost_usd": 6.0,
+          "max_passes": 10,
+          "max_turns": 40,
+          "max_inspections": 20,
+          "reasoning_effort": "high",
+          "max_output_tokens": 4096,
+          "temperature": 0.0,
+          "timeout_seconds": 300.0,
+          "max_retries": 0,
+          "stream": true
+        }
+      }
+    },
+    {
+      "label": "Astra tool-assisted V1",
+      "id": "astra-v1",
+      "condition": "wsp_tool_assisted",
+      "repair_edit": "repair_edits/astra-v1.json",
+      "original_run": {
+        "editing_model": "gpt-6-astra",
+        "editing_provider": "openai-responses",
+        "input_tokens": 138493,
+        "output_tokens": 439,
+        "cost_usd": 1.40688,
+        "runtime_seconds": 14.519220332999998,
+        "passes_used": 1,
+        "turns_used": 3,
+        "changed_parameter_count": 1,
+        "edit_sha256": "21642c92f5a1b4e864b59f8eba394d523b7e3ad15617bc43a53e853a38953812",
+        "settings": {
+          "max_abs_value": 100.0,
+          "max_changed_fraction": 0.25,
+          "max_runtime_seconds": 1800,
+          "max_total_input_tokens": 2500000,
+          "max_total_output_tokens": 100000,
+          "max_cost_usd": 30,
+          "max_passes": 10,
+          "max_turns": 40,
+          "max_inspections": 20,
+          "reasoning_effort": "high",
+          "max_output_tokens": 4096,
+          "temperature": null,
+          "timeout_seconds": 300,
+          "max_retries": 0,
+          "stream": true
+        }
+      }
+    },
+    {
+      "label": "Grok tool-assisted V3",
+      "id": "grok-v3",
+      "condition": "wsp_tool_assisted_v3",
+      "repair_edit": "repair_edits/grok-v3.json",
+      "original_run": {
+        "editing_model": "grok-4.7",
+        "editing_provider": "xai-responses",
+        "input_tokens": 1087482,
+        "output_tokens": 45802,
+        "cost_usd": 2.449776,
+        "runtime_seconds": 662.271031708,
+        "passes_used": 4,
+        "turns_used": 13,
+        "traces_used": 4,
+        "selected_candidate_index": 3,
+        "changed_parameter_count": 3,
+        "edit_sha256": "58946f4b9da9fb8bd22872a25b82ba33d133e9b8ed36d36cfb74a5c3d8305031",
+        "settings": {
+          "max_abs_value": 100.0,
+          "max_changed_fraction": 0.25,
+          "max_runtime_seconds": 1800.0,
+          "max_total_input_tokens": 2500000,
+          "max_total_output_tokens": 100000,
+          "max_cost_usd": 6.0,
+          "max_passes": 4,
+          "max_turns": 40,
+          "max_inspections": 20,
+          "reasoning_effort": "high",
+          "max_output_tokens": 4096,
+          "temperature": 0.0,
+          "timeout_seconds": 300.0,
+          "max_retries": 0,
+          "stream": true
+        }
+      }
+    },
+    {
+      "label": "Astra tool-assisted V3",
+      "id": "astra-v3",
+      "condition": "wsp_tool_assisted_v3",
+      "repair_edit": "repair_edits/astra-v3.json",
+      "original_run": {
+        "editing_model": "gpt-6-astra",
+        "editing_provider": "openai-responses",
+        "input_tokens": 733939,
+        "output_tokens": 4064,
+        "cost_usd": 7.54259,
+        "runtime_seconds": 111.89618228900002,
+        "passes_used": 4,
+        "turns_used": 13,
+        "traces_used": 4,
+        "selected_candidate_index": 4,
+        "changed_parameter_count": 2,
+        "edit_sha256": "eeba27fcbf3f13a4c2214532e9d8eac4deaabe00cc75e7b45e8fd216ec630bf4",
+        "settings": {
+          "max_abs_value": 100.0,
+          "max_changed_fraction": 0.25,
+          "max_runtime_seconds": 1800.0,
+          "max_total_input_tokens": 2500000,
+          "max_total_output_tokens": 100000,
+          "max_cost_usd": 30.0,
+          "max_passes": 4,
+          "max_turns": 40,
+          "max_inspections": 20,
+          "reasoning_effort": "high",
+          "max_output_tokens": 4096,
+          "temperature": null,
+          "timeout_seconds": 300.0,
+          "max_retries": 0,
+          "stream": true
+        }
+      }
+    },
+    {
+      "label": "Grok scratch (original)",
+      "id": "grok-scratch-original",
+      "condition": "wsp_one_shot_scratch",
+      "weight_program": "../grok47_scratch_seed167/weight_program.json",
+      "prompt_version": "framed-v1",
+      "original_run": {
+        "editing_model": "grok-4.7",
+        "editing_provider": "xai-responses",
+        "input_tokens": 1842,
+        "output_tokens": 48876,
+        "cost_usd": 0.29694,
+        "runtime_seconds": 514.8686950829999,
+        "settings": {
+          "max_abs_value": 100.0,
+          "max_runtime_seconds": 1200.0,
+          "max_total_input_tokens": 10000,
+          "max_total_output_tokens": 150000,
+          "max_cost_usd": 1.25,
+          "reasoning_effort": "low",
+          "max_output_tokens": 16000,
+          "temperature": 0.0,
+          "timeout_seconds": 300.0,
+          "max_retries": 0,
+          "stream": true
+        }
+      }
+    },
+    {
+      "label": "Astra scratch (original)",
+      "id": "astra-scratch-original",
+      "condition": "wsp_one_shot_scratch",
+      "weight_program": "../scratch_followups/astra_weight_program.json",
+      "prompt_version": "framed-v1",
+      "original_run": {
+        "editing_model": "gpt-6-astra",
+        "editing_provider": "openai-responses",
+        "input_tokens": 582,
+        "output_tokens": 4037,
+        "cost_usd": 0.20767,
+        "runtime_seconds": 147.879831125,
+        "settings": {
+          "max_abs_value": 100.0,
+          "max_runtime_seconds": 1200,
+          "max_total_input_tokens": 10000,
+          "max_total_output_tokens": 16000,
+          "max_cost_usd": 1.25,
+          "reasoning_effort": "low",
+          "max_output_tokens": 16000,
+          "temperature": null,
+          "timeout_seconds": 300,
+          "max_retries": 0,
+          "stream": true
+        }
+      }
+    },
+    {
+      "label": "Astra scratch (corrected)",
+      "id": "astra-scratch-corrected",
+      "condition": "wsp_one_shot_scratch",
+      "weight_program": "astra_weight_program.json",
+      "prompt_version": "raw-brackets-v2",
+      "original_run": {
+        "editing_model": "gpt-6-astra",
+        "editing_provider": "openai-responses",
+        "input_tokens": 590,
+        "output_tokens": 3886,
+        "cost_usd": 0.2002,
+        "runtime_seconds": 137.053023333,
+        "settings": {
+          "max_abs_value": 100.0,
+          "max_runtime_seconds": 1200,
+          "max_total_input_tokens": 10000,
+          "max_total_output_tokens": 16000,
+          "max_cost_usd": 1.25,
+          "reasoning_effort": "low",
+          "max_output_tokens": 16000,
+          "temperature": null,
+          "timeout_seconds": 300,
+          "max_retries": 0,
+          "stream": true
+        }
+      }
+    },
+    {
+      "label": "Bracket-count reference",
+      "id": "bracket-count",
+      "reference": "shallow_rule"
+    },
+    {
+      "label": "Stack oracle",
+      "id": "stack-oracle",
+      "reference": "oracle"
+    },
+    {
+      "label": "Bias-only control",
+      "id": "bias-control",
+      "condition": "bias_only",
+      "checkpoint": "bias_control/bias_only.pt",
+      "verify_same_predictions_as": [
+        "grok-one-shot",
+        "astra-one-shot",
+        "grok-v1",
+        "astra-v1"
+      ]
+    }
+  ]
+}

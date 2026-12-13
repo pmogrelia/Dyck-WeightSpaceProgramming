@@ -1,0 +1,16 @@
+{
+  "edits": [
+    {
+      "parameter": "classifier.bias",
+      "updates": [
+        {
+          "flat_index": 0,
+          "new_value": -0.4683879697322846
+        }
+      ]
+    }
+  ],
+  "format_version": "sparse-weight-edit-v1",
+  "rationale": "Decrease classifier bias by 0.54. This moves the sole false-positive logit from 0.48751685 to -0.05248315 while keeping the smallest valid logit positive at 0.05942579. All previously correct adaptation classifications are preserved; embeddings and recurrent weights remain unchanged.",
+  "source_checkpoint_sha256": "ba389c2a2eed2a12ca40025280425704fbc051b1af01f27e687d933052b25f81"
+}

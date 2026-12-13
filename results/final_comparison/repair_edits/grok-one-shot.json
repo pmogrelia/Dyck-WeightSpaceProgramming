@@ -1,0 +1,16 @@
+{
+  "edits": [
+    {
+      "parameter": "classifier.bias",
+      "updates": [
+        {
+          "flat_index": 0,
+          "new_value": -0.4718592897322845
+        }
+      ]
+    }
+  ],
+  "format_version": "sparse-weight-edit-v1",
+  "rationale": "The only adaptation mistake is a closing-order false positive at logit +0.488; the weakest correct valid logit is +0.599. Lowering classifier bias by 0.5435 moves both across the decision threshold with equal margin and does not change the sign of any other adaptation logit.",
+  "source_checkpoint_sha256": "ba389c2a2eed2a12ca40025280425704fbc051b1af01f27e687d933052b25f81"
+}

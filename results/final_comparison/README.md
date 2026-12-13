@@ -9,6 +9,8 @@ a new parameter state for the same 2,163-parameter LSTM architecture.
 
 - [Scores and paired 95% bootstrap intervals](scores.csv)
 - [Checkpoint, dataset, and run provenance](provenance.json)
+- [Replay inputs and repair run metadata](replay_manifest.json)
+- [Supplemental repair scores for seeds 168 and 169](supplemental_repair_scores.csv)
 - [Repair results by editor and seed](../repair_comparison/README.md)
 - [Original scratch results and attempt history](../scratch_followups/README.md)
 
@@ -39,6 +41,19 @@ requests, and the bootstrap intervals capture test-set uncertainty for the
 saved checkpoints.
 
 ## Reproduce the new results
+
+The [offline paper replay](../../README.md#reproduce-the-paper-results) checks
+all scores in the CSV. It applies the [six finalized repair edits](repair_edits/)
+to the published baseline, rebuilds the scratch models from the archived
+programs, and scores the trained, fine-tuned, and reference models. It
+also checks the [bias-only comparison](bias_control/bias_only.pt.manifest.json)
+against the four one-shot and V1 prediction sets. The supplemental CSV records
+previously evaluated runs outside this seed-167 replay.
+
+CSV scores and confidence bounds are fractions on a 0–1 scale. Difference
+columns subtract the trained LSTM's score on the same split. The paired
+intervals resample the original five-string groups. Each reference row
+uses the same examples as the model rows.
 
 From the repo root, install the PyTorch model extra and use fresh output
 directories. These commands run locally with the saved weights.

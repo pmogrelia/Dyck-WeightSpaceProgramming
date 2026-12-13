@@ -1,0 +1,24 @@
+{
+  "edits": [
+    {
+      "parameter": "classifier.weight",
+      "updates": [
+        {
+          "flat_index": 6,
+          "new_value": -5.8
+        },
+        {
+          "flat_index": 7,
+          "new_value": -3.15
+        },
+        {
+          "flat_index": 9,
+          "new_value": -3.9
+        }
+      ]
+    }
+  ],
+  "format_version": "sparse-weight-edit-v1",
+  "rationale": "Keep the 2x h6/h9 penalty and also amplify h7, which is positive on the tightest closing-order near-miss and negative on traced valids, to widen that matched margin.",
+  "source_checkpoint_sha256": "ba389c2a2eed2a12ca40025280425704fbc051b1af01f27e687d933052b25f81"
+}

@@ -1,0 +1,20 @@
+{
+  "edits": [
+    {
+      "parameter": "classifier.weight",
+      "updates": [
+        {
+          "flat_index": 6,
+          "new_value": -3.215639352798462
+        },
+        {
+          "flat_index": 9,
+          "new_value": -2.9166492223739624
+        }
+      ]
+    }
+  ],
+  "format_version": "sparse-weight-edit-v1",
+  "rationale": "Candidate 4, independently from source: combine the two individually successful readout hypotheses, decreasing weights 6 and 9 by 1 each and retaining the original bias and all recurrent weights. Candidates 2 and 3 both preserved every correct adaptation decision and improved matched margins; coordinate 6 improved separation more, while coordinate 9 better protected the weakest valid. Together they should move the failing logit to approximately -0.6044 and the weakest valid to 1.3029, avoiding the near-zero decision margins of the first three candidates. The shorter borderline negative is also pushed negative. All other supplied source absolute logits exceed 2, so the summed hidden-state bound protects their decisions.",
+  "source_checkpoint_sha256": "ba389c2a2eed2a12ca40025280425704fbc051b1af01f27e687d933052b25f81"
+}

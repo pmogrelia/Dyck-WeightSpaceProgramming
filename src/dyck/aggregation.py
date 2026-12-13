@@ -572,7 +572,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     import argparse
 
     parser = argparse.ArgumentParser(
-        description="Aggregate evaluation outputs into tables (docs/evaluation_protocol.md)."
+        description="Aggregate evaluation outputs into tables (evaluation_protocol.md)."
     )
     parser.add_argument("results_root", type=Path, help="directory containing evaluation outputs")
     parser.add_argument("--output-dir", type=Path, required=True)

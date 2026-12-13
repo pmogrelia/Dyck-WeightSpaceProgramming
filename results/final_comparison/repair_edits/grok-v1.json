@@ -1,0 +1,16 @@
+{
+  "edits": [
+    {
+      "parameter": "classifier.bias",
+      "updates": [
+        {
+          "flat_index": 0,
+          "new_value": -0.45
+        }
+      ]
+    }
+  ],
+  "format_version": "sparse-weight-edit-v1",
+  "rationale": "The sole adaptation error is a closing-order false accept at logit +0.488, while the weakest true accept is +0.599. A small negative classifier-bias shift moves only that false accept below the decision threshold and leaves every currently correct adaptation logit on the same side of zero.",
+  "source_checkpoint_sha256": "ba389c2a2eed2a12ca40025280425704fbc051b1af01f27e687d933052b25f81"
+}
