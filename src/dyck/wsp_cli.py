@@ -1,4 +1,4 @@
-"""Command-line tools for the Track 2/Track 3 model handoff."""
+"""Command-line tools for inspecting and editing LSTM weights."""
 
 import argparse
 import json

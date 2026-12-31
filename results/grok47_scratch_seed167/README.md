@@ -19,7 +19,7 @@ misclassified one closing-order swap and one wrong-type closer. This is one
 successful generation on a bounded benchmark. Earlier dense-output attempts
 timed out, returned an HTTP 500, or were interrupted. The successful attempt
 used a streamed response at low reasoning effort and took about 8 minutes
-35 seconds. [Attempt history](../../EXPERIMENT_STATUS.md)
+35 seconds. [Attempt history](../../docs/experiment-log.md)
 
 Two later Grok attempts produced no checkpoint. Astra produced a checkpoint
 that rejected every test string. [Scratch follow-up results](../scratch_followups/README.md)
@@ -45,4 +45,4 @@ PYTHONPATH=src python3 scripts/evaluate.py --condition wsp_one_shot_scratch \
 ```
 
 These commands use the saved response locally. For the gradient-trained model,
-see the [baseline training instructions](../../MODEL_HANDOFF.md).
+see the [baseline training instructions](../../docs/model-and-training.md).

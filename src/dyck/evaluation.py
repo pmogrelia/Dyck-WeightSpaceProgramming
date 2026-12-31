@@ -13,7 +13,7 @@ from .protocol import SEALED_TEST_SPLITS
 from .vocabulary import decode_ids
 
 EVALUATOR_VERSION = "dyck-evaluation-v1"
-PROTOCOL_DOCUMENT = "evaluation_protocol.md"
+PROTOCOL_DOCUMENT = "docs/evaluation-protocol.md"
 
 
 PROTOCOL_DATASET_MANIFEST_SHA256 = (
@@ -556,7 +556,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     import sys
 
     parser = argparse.ArgumentParser(
-        description="Score one condition or reference baseline (evaluation_protocol.md)."
+        description="Score one condition or reference baseline (docs/evaluation-protocol.md)."
     )
     who = parser.add_mutually_exclusive_group(required=True)
     who.add_argument("--condition", choices=MODEL_CONDITIONS)
