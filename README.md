@@ -26,11 +26,9 @@ In its best run, Grok 4.7 filled in all 2,163 parameters of a small LSTM that ch
   <img src="docs/figures/accuracy-light.png" width="100%" alt="Balanced accuracy on four test sets. Trained with gradient descent: 100.0, 96.9 on longer strings, 81.6 on deeper strings, 81.3 on both. Written by GPT-6 Astra: 99.1, 99.5, 92.3, 96.1. Written by Grok 4.7: 100.0, 100.0, 100.0, 99.8. A rule that only counts brackets scores 87.5 on every set.">
 </picture>
 
-We gave Grok 4.7 and GPT-6 Astra only the rules and the network's shape, with no examples and one response. On the deepest and longest strings, Grok's network scored **99.8%** balanced accuracy, against **81.3%** for the same network trained with gradient descent on shallower, shorter examples. It was also the only one of seven Grok attempts that produced a usable network.
+Grok 4.7 and GPT-6 Astra got only the rules and the network's shape, with no examples and one response. On the deepest and longest strings, Grok's network scored **99.8%** balanced accuracy, against **81.3%** for the same network trained with gradient descent on shallower, shorter examples. It was also the only one of seven Grok attempts that produced a usable network.
 
-**What I built:** the dataset generator, the LSTM and its baseline training, the harnesses that let a language model write or edit weights, and the offline replay that checks every score below. This was a [four-person project](#team).
-
-[Run it](#run-it) · [All scores and intervals](results/final_comparison/README.md) · [Experiment log](docs/experiment-log.md)
+[Run it](#run-it) · [All scores and intervals](results/final_comparison/README.md) · [Experiment log](docs/experiment-log.md) · [Team](#team)
 
 ## What Grok wrote
 
@@ -87,8 +85,8 @@ Built with Python, PyTorch, NumPy, and Matplotlib. The harnesses call the xAI an
 
 - One success says little about reliability. Grok's other six from-scratch attempts timed out, hit a server error, were stopped, or returned conflicting weights.
 - The two approaches had different information. The language models were told the rules, while the trained LSTM had to infer them from 615 examples.
-- The prompt changed partway through. The original prompt wrongly described start and end tokens. Grok's result came from that prompt. Astra's 96.09% came from a corrected one, written after we had seen its first scores. Grok's one attempt with the corrected prompt ran out of time.
-- The task is small and bounded. Grok's stack has eight levels, the deepest nesting we tested, and it rejects a valid string nested nine deep. The full comparison covers one training seed.
+- The prompt changed partway through. The original prompt wrongly described start and end tokens. Grok's result came from that prompt. Astra's 96.09% came from a corrected one, written after its first scores were known. Grok's one attempt with the corrected prompt ran out of time.
+- The task is small and bounded. Grok's stack has eight levels, the deepest nesting tested, and it rejects a valid string nested nine deep. The full comparison covers one training seed.
 
 ## More detail
 

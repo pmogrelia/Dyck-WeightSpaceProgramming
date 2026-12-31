@@ -118,7 +118,7 @@ this repository. The published weights, edits, and scores are in
 - Attempt 01: failed after the original 10-minute client read timeout.
 - Attempt 02: failed when xAI returned HTTP 500 after roughly 26 minutes.
 - Attempt 03: switched to xAI's primary Responses endpoint, then was
-  stopped by us before a response arrived.
+  stopped by the team before a response arrived.
 - Attempt 04 completed as a single streamed request at low reasoning effort.
   Grok specified 269 indexed values and a zero default, which the harness
   expanded to a full 2,163-parameter LSTM. It received only the architecture
