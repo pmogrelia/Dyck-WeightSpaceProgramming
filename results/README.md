@@ -4,7 +4,7 @@
 
 - [Final test comparison](final_comparison/README.md) has the figure, scores,
   saved scratch programs, and gradient fine-tune from the shared repair baseline.
-- [Replay the comparison locally](../README.md#reproduce-the-paper-results)
+- [Replay the comparison locally](../README.md#run-it)
   with the saved checkpoint, repair edits, and scratch programs.
 - [Original Grok scratch result](grok47_scratch_seed167/README.md) documents
   the first successful Grok run and its errors by depth and corruption type.
@@ -24,4 +24,4 @@ successful attempt. [Detailed scores and intervals](grok47_scratch_seed167/table
 The three original LSTM baselines were trained and evaluated. The matched
 fine-tuning and the complete repair comparison use seed 167. The per-seed
 repair tables identify the additional completed and budget-limited attempts.
-[Experiment status](../EXPERIMENT_STATUS.md)
+[Experiment log](../docs/experiment-log.md)

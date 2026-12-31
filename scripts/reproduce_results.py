@@ -108,7 +108,7 @@ def main():
     if verified != set(expected):
         raise ValueError("the replay did not cover every condition in scores.csv")
     print(
-        f"Verified {len(verified)} paper conditions on all four V1 test splits "
+        f"Verified {len(verified)} conditions on all four V1 test splits "
         "and the bias-only control."
     )
 

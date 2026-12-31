@@ -1,6 +1,10 @@
-# Experiment Status
+# Experiment log
 
 Last updated: December 10, 2026
+
+Paths under `artifacts/` point to local run directories that are not published in
+this repository. The published weights, edits, and scores are in
+[results](../results/README.md).
 
 ## Completed
 
@@ -114,7 +118,7 @@ Last updated: December 10, 2026
 - Attempt 01: failed after the original 10-minute client read timeout.
 - Attempt 02: failed when xAI returned HTTP 500 after roughly 26 minutes.
 - Attempt 03: switched to xAI's primary Responses endpoint, then was
-  interrupted at the user's request before a response arrived.
+  stopped by us before a response arrived.
 - Attempt 04 completed as a single streamed request at low reasoning effort.
   Grok specified 269 indexed values and a zero default, which the harness
   expanded to a full 2,163-parameter LSTM. It received only the architecture
@@ -143,7 +147,7 @@ Last updated: December 10, 2026
 - These were separate one-response attempts. The seed labels identify runs;
   the editor prompts contained the same architecture and no seed-specific
   checkpoint or data. No two requests were run concurrently.
-- [Published follow-up results and graph](results/scratch_followups/README.md)
+- [Published follow-up results and graph](../results/scratch_followups/README.md)
 
 ### GPT-6 Astra scratch rerun with raw brackets — seed 167
 
@@ -173,7 +177,7 @@ run took 2 minutes 17 seconds at an estimated cost of $0.20.
 One streamed attempt used the exact same corrected user prompt as Astra's
 rerun. We closed the stream at the 20-minute budget while it was still
 emitting reasoning events. There was no completed response or checkpoint
-to evaluate. [Attempt record](results/final_comparison/grok_scratch_attempt.json)
+to evaluate. [Attempt record](../results/final_comparison/grok_scratch_attempt.json)
 
 ### Matched gradient fine-tuning — seed 167
 
@@ -181,10 +185,4 @@ The original gradient fine-tuning artifact records a different source
 checkpoint hash. We repeated the same five-epoch Adam recipe using the exact
 original LSTM checkpoint used by the repair harnesses. It scored 100.00%,
 82.66%, 97.46%, and 79.69% balanced accuracy on the four test splits.
-[Comparison, checkpoints, and run provenance](results/final_comparison/README.md)
-
-## Paper write-up
-
-Use the final comparison for the seed-167 results and the per-seed repair
-coverage table for the additional attempts. The failed and exploratory runs
-remain in the attempt history.
+[Comparison, checkpoints, and run provenance](../results/final_comparison/README.md)

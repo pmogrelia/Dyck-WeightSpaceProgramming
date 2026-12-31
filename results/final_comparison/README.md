@@ -16,6 +16,21 @@ a new parameter state for the same 2,163-parameter LSTM architecture.
 
 ## The comparison
 
+Balanced accuracy (%) on the four held-out test splits.
+
+| Condition | In-distribution | Deeper | Longer | Deeper and longer |
+| --- | ---: | ---: | ---: | ---: |
+| Stack oracle | 100.00 | 100.00 | 100.00 | 100.00 |
+| Bracket-count rule | 87.50 | 87.50 | 87.50 | 87.50 |
+| Trained LSTM | 100.00 | 81.56 | 96.88 | 81.35 |
+| Gradient fine-tuning | 100.00 | 82.66 | 97.46 | 79.69 |
+| One-shot and tool-assisted V1 repair (both editors) | 100.00 | 81.72 | 96.97 | 81.05 |
+| Tool-assisted V3 repair (Grok) | 100.00 | 80.63 | 96.58 | 80.86 |
+| Tool-assisted V3 repair (Astra) | 100.00 | 80.31 | 96.78 | 80.76 |
+| Grok scratch (original prompt) | 100.00 | 100.00 | 100.00 | 99.80 |
+| Astra scratch (original prompt) | 50.00 | 50.00 | 50.00 | 50.00 |
+| Astra scratch (corrected prompt) | 99.11 | 92.34 | 99.51 | 96.09 |
+
 The matched gradient fine-tune improved balanced accuracy on deeper-only and
 longer-only strings and fell from 81.35% to 79.69% on the combined split. The
 seed-167 one-shot and V1 repairs made the same predictions across both
@@ -42,7 +57,7 @@ saved checkpoints.
 
 ## Reproduce the new results
 
-The [offline paper replay](../../README.md#reproduce-the-paper-results) checks
+The [offline replay](../../README.md#run-it) checks
 all scores in the CSV. It applies the [six finalized repair edits](repair_edits/)
 to the published baseline, rebuilds the scratch models from the archived
 programs, and scores the trained, fine-tuned, and reference models. It

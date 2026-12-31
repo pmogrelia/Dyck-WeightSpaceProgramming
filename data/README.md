@@ -9,7 +9,7 @@ Every generated dataset directory must contain `records.jsonl`, `config.json`,
 `quality_report.json`, and `manifest.json`. Do not edit generated records by
 hand; change the versioned configuration and regenerate them.
 
-## Frozen v1 handoff
+## Using the frozen v1 dataset
 
 Use [records.jsonl](master/v1/records.jsonl) as the source for the binary LSTM
 acceptor and analysis. The [manifest](master/v1/manifest.json) records file
@@ -28,7 +28,7 @@ For training and evaluation, use `dyck.acceptor.load_acceptor_examples` with
 the corresponding stage and split. It encodes tokens as IDs, maps validity to
 1 or 0, and retains the example ID, pair ID, and split. Feed the model the
 token IDs and use the label as the training target. See the
-[model handoff](../MODEL_HANDOFF.md) for an example.
+[model guide](../docs/model-and-training.md) for the training setup.
 
 ## Evaluation and regeneration
 
@@ -36,7 +36,7 @@ The published evaluator uses a fixed threshold of 0.5. Join predictions by
 `example_id` and use `pair_id` to match each source and its corruptions.
 Closing-order rejection counts invalid closing-order examples that the model
 rejects. The separate pair-group metric requires all five predictions in a
-group to be correct. [Evaluation protocol](../evaluation_protocol.md)
+group to be correct. [Evaluation protocol](../docs/evaluation-protocol.md)
 
 The frozen release is already included. To regenerate a copy locally, run:
 
@@ -46,7 +46,7 @@ generate-dyck-dataset --config configs/master_dataset_v1.json \
 ```
 
 Compare its record checksum with the published manifest. Evaluation of the
-paper results uses the versioned directory and its original manifest.
+published results uses the versioned directory and its original manifest.
 
 ## Dataset construction
 

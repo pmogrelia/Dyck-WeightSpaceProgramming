@@ -1,6 +1,6 @@
 # Evaluation protocol
 
-The paper comparison uses the frozen [V1 dataset](data/master/v1/manifest.json),
+The published comparison uses the frozen [V1 dataset](../data/master/v1/manifest.json),
 the same four test splits for all scored checkpoints, and a decision threshold
 of 0.5. The LSTM predicts valid when its sigmoid probability is at least 0.5.
 The evaluator verifies the frozen dataset manifest, and it checks that each
@@ -26,7 +26,7 @@ seeded-random reference predictions.
 ## Test splits
 
 Each group contains one valid sequence and four matched corruptions. The
-[dataset guide](data/README.md) documents the group construction. Training,
+[dataset guide](../data/README.md) documents the group construction. Training,
 fine-tuning, and editing use their assigned splits. The evaluator loads test
 strings for final evaluation of a completed model.
 
@@ -49,7 +49,7 @@ strings for final evaluation of a completed model.
   family accuracy, accuracy by length and depth, and the fraction of groups
   with all five predictions correct.
 
-The published [comparison CSV](results/final_comparison/scores.csv) includes
+The published [comparison CSV](../results/final_comparison/scores.csv) includes
 95% percentile intervals for differences from the baseline. We used 10,000
 bootstrap samples of whole groups with seed 167. Each paired comparison uses
 the same sampled groups for both models. These intervals describe variation
@@ -59,22 +59,22 @@ across test groups for the observed checkpoints.
 
 The main table reports the completed seed-167 comparison. In scratch
 generation, 167 labels the run. The successful scratch rows use two versions
-of the prompt, documented in the [results guide](results/final_comparison/README.md).
+of the prompt, documented in the [results guide](../results/final_comparison/README.md).
 A scratch attempt without a checkpoint has no test score. Budget-exceeded
 repair outputs scored offline for seeds 168 and 169 are marked exploratory
 and listed separately from finalized repairs.
-[Coverage and failed attempts](results/repair_comparison/grok_seed_coverage.md)
+[Coverage and failed attempts](../results/repair_comparison/grok_seed_coverage.md)
 
 ## Code and output files
 
-Run [the offline replay](README.md#reproduce-the-paper-results) for the full
+Run [the offline replay](../README.md#run-it) for the full
 comparison. To score one saved model or reference manually, use
 `python scripts/evaluate.py --help`. Each evaluation writes `metrics.json`,
 `predictions.jsonl`, and `provenance.json`. Predictions can be joined to
 dataset records by `example_id`, with `pair_id` identifying the matched group.
 
-The [evaluator](src/dyck/evaluation.py) implements scoring and lineage checks.
-[Aggregation helpers](src/dyck/aggregation.py) implement pair-group resampling.
+The [evaluator](../src/dyck/evaluation.py) implements scoring and lineage checks.
+[Aggregation helpers](../src/dyck/aggregation.py) implement pair-group resampling.
 For aggregation of a single attempt per named condition and seed, see
-`python scripts/aggregate_results.py --help`. The paper CSV keeps editors and
+`python scripts/aggregate_results.py --help`. The published CSV keeps editors and
 prompt versions as distinct rows even when their evaluator condition is shared.

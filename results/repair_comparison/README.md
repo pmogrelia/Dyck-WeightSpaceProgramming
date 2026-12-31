@@ -18,7 +18,7 @@ generalization splits.
 
 [Grok per-seed scores and run coverage](grok_seed_coverage.md) ·
 [V3 scores and diagnostic control as CSV](v3_editor_scores.csv) ·
-[Full experiment status](../../EXPERIMENT_STATUS.md)
+[Full experiment log](../../docs/experiment-log.md)
 
 The exploratory one-shot edits for seeds 168 and 169 came from replies that
 exceeded their token budgets. The coverage table labels them separately from

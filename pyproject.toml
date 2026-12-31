@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "dyck-weight-space-programming"
 version = "0.1.0"
-description = "Architecture-neutral Dyck-2 language and dataset foundations"
+description = "Write, edit, and evaluate the weights of a small Dyck-2 LSTM with large language models"
 requires-python = ">=3.9"
 
 [project.optional-dependencies]

@@ -21,13 +21,13 @@ start and end tokens. Select it with `--prompt-version framed-v1` to
 reproduce the original request. Each new run records the selected version
 in `configuration.json` and saves the full text in `prompt.txt`.
 
-## Replay the paper checkpoints
+## Replay the published checkpoints
 
-The [offline replay](README.md#reproduce-the-paper-results) reconstructs all
-three scored scratch checkpoints. The [results bundle](results/final_comparison/README.md)
+The [offline replay](../README.md#run-it) reconstructs all
+three scored scratch checkpoints. The [results bundle](../results/final_comparison/README.md)
 contains both prompt versions and the corrected Astra weight program. The
-original [Grok program](results/grok47_scratch_seed167/weight_program.json)
-and [Astra program](results/scratch_followups/astra_weight_program.json) are
+original [Grok program](../results/grok47_scratch_seed167/weight_program.json)
+and [Astra program](../results/scratch_followups/astra_weight_program.json) are
 archived alongside their original results.
 
 ## Live run

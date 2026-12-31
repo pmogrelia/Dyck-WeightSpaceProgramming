@@ -22,7 +22,7 @@ uses seed 167.
 
 ## Train and fine-tune locally
 
-Install the model extra as shown in the [main README](README.md). Run these
+Install the model extra as shown in the [main README](../README.md#run-it). Run these
 commands from the repository root with fresh output paths.
 
 ```sh
@@ -34,11 +34,11 @@ python scripts/lstm_fine_tune.py results/final_comparison/baseline/baseline.pt \
   --seed 167 --epochs 5 --learning-rate 0.001 --batch-size 32
 ```
 
-Use the published baseline for the exact source checkpoint used by the paper
-comparison and by the saved repair edits. Local PyTorch versions may serialize
+Use the published baseline for the exact source checkpoint used by the
+published comparison and by the saved repair edits. Local PyTorch versions may serialize
 newly trained checkpoints differently. Each training output includes a
 checkpoint, its manifest, and a JSON training log. The published
-[matched fine-tuning log](results/final_comparison/fine_tuned/training_log.json)
+[matched fine-tuning log](../results/final_comparison/fine_tuned/training_log.json)
 records the baseline and dataset hashes. Both fine-tuning and repair start
 independently from the baseline.
 
@@ -48,5 +48,5 @@ independently from the baseline.
 dyck-wsp inspect results/final_comparison/baseline/baseline.pt
 ```
 
-The [baseline manifest](results/final_comparison/baseline/baseline.pt.manifest.json)
-records the parameter shapes and checkpoint hash. [Evaluation protocol](evaluation_protocol.md)
+The [baseline manifest](../results/final_comparison/baseline/baseline.pt.manifest.json)
+records the parameter shapes and checkpoint hash. [Evaluation protocol](evaluation-protocol.md)

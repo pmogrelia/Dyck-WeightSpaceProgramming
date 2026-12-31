@@ -1,6 +1,6 @@
 # Checkpoint repair
 
-Both editors started from the [same trained seed-167 LSTM](results/final_comparison/baseline/baseline.pt.manifest.json)
+Both editors started from the [same trained seed-167 LSTM](../results/final_comparison/baseline/baseline.pt.manifest.json)
 used by gradient fine-tuning. The repair harness provides the model contract,
 raw weights, and diagnostics computed on `adaptation`. The harness validates
 the proposed sparse edits and applies them to a copy of the source weights.
@@ -19,9 +19,9 @@ weights. The completed V3 edits changed only the final classifier.
 
 ## Reproduce the published repairs
 
-Run [the offline replay](README.md#reproduce-the-paper-results) to apply the
-[six finalized sparse edits](results/final_comparison/repair_edits/) and
-evaluate their checkpoints. The [replay manifest](results/final_comparison/replay_manifest.json)
+Run [the offline replay](../README.md#run-it) to apply the
+[six finalized sparse edits](../results/final_comparison/repair_edits/) and
+evaluate their checkpoints. The [replay manifest](../results/final_comparison/replay_manifest.json)
 records the original editor, edit hash, available resource usage, and paths
 for the archived artifacts. This reproduces the final edits and test scores.
 Provider calls and intermediate candidate search are historical.
@@ -62,4 +62,4 @@ accepts a `sparse-weight-edit-v1` JSON object for one-shot, or a JSON list of
 the configuration, status, edit report, final checkpoint, and charged-token
 estimates when available. Tool-assisted runs also record actions and the
 adaptation results shown to the editor.
-[Attempt history](EXPERIMENT_STATUS.md) · [Scratch harness](SCRATCH_HARNESS_GUIDE.md)
+[Attempt history](experiment-log.md) · [Scratch harness](scratch-harness.md)
